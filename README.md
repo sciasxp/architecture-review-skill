@@ -86,6 +86,8 @@ curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/m
 curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/main/install.sh | sh -s -- --uninstall
 ```
 
+Selecting `codex` also removes a copy an older version of this installer left in `~/.codex/skills`, which Codex no longer reads.
+
 ## Layout
 
 ```

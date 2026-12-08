@@ -78,7 +78,8 @@ The platform lens is [platform.md](platform.md).
 grep -rnoE 'protocol [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u | while read p; do
   n=$(grep -rlE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$p\b" "${INC[@]}" . | grep -vE "$SKIP" | wc -l); [ "$n" -le 1 ] && echo "$p conformers=$n"; done
 # Framework imports per top-level folder
-for d in $(find . -maxdepth 2 -type d -not -path '*/.*' -not -path '*/.build*'); do
+find . -maxdepth 2 -type d -not -path '*/.*' -print0 | while IFS= read -r -d '' d; do
+  printf '%s/\n' "$d" | grep -qE "$SKIP" && continue
   imp=$(grep -rhE '^\s*(@[A-Za-z]+ +)*import ' "${INC[@]}" "$d" 2>/dev/null | awk '{print $NF}' | sort | uniq -c | sort -rn | head -6 | tr '\n' ' ')
   [ -n "$imp" ] && echo "$d: $imp"; done
 grep -rnE '\.shared\b|UserDefaults\.standard|URLSession\.shared' "${INC[@]}" . | grep -vE "$SKIP" | head -40

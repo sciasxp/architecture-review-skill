@@ -115,6 +115,7 @@ done
 if [ "$LIST" = 1 ]; then
   for a in $AGENTS_ALL agents; do
     if agent_found "$a"; then s="found    "; else s="not found"; fi
+    [ "$a" = agents ] && s="(=codex) "
     printf '%-9s %s  %s\n' "$a" "$s" "$(agent_dir "$a")"
   done
   exit 0
@@ -272,6 +273,21 @@ for t in $TARGETS; do
 '
 done
 IFS=$OLDIFS
+
+# Codex used to read ~/.codex/skills: remove a copy or link this installer left there.
+case " $SEL " in *" codex "*)
+  legacy=${CODEX_HOME:-$HOME/.codex}/skills
+  if { [ -e "$legacy/$SKILL" ] || [ -L "$legacy/$SKILL" ]; } && is_ours "$legacy/$SKILL" "$legacy"; then
+    if [ "$DRY" = 1 ]; then
+      say "codex: would remove old $legacy/$SKILL"
+    else
+      rm -rf "${legacy:?}/$SKILL"
+      rm -f "$legacy/$LINKMARK"
+      say "codex: removed old $legacy/$SKILL (Codex now reads ~/.agents/skills)"
+    fi
+  fi
+  ;;
+esac
 
 if [ "$FAILED" -gt 0 ]; then
   die "$FAILED target(s) skipped; nothing was overwritten there"

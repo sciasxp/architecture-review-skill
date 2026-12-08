@@ -47,7 +47,7 @@ Three readings that turn the snapshot into a situation. Same rule as the pins: e
 
   ```bash
   for d in <dates>; do sha=$(git rev-list -1 --before="$d" HEAD)
-    printf '%s old=%s new=%s\n' "$d" "$(git grep -lP '<old>' $sha -- "${PATHSPEC[@]}" "${TESTX[@]}" | wc -l)" "$(git grep -lP '<new>' $sha -- "${PATHSPEC[@]}" "${TESTX[@]}" | wc -l)"; done
+    printf '%s old=%s new=%s\n' "$d" "$(git grep -lP '<old>' $sha -- "${PATHSPEC[@]}" "${TESTX[@]}" | sed 's/^[^:]*://' | grep -vE "$SKIP" | wc -l)" "$(git grep -lP '<new>' $sha -- "${PATHSPEC[@]}" "${TESTX[@]}" | sed 's/^[^:]*://' | grep -vE "$SKIP" | wc -l)"; done
   ```
 
   `-P` because `git grep -E` drops `\b` silently on macOS (0 hits, no error); without PCRE, write the probes without `\b`. Share of new = new / (old + new). Trend over the window: *advancing* (share up by 5 points or more), *stalled* (within 5), *reverting* (down by 5 or more). A file counted on both sides counts on both.
