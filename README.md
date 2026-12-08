@@ -37,6 +37,12 @@ cd architecture-review-skill
 ./install.sh --link
 ```
 
+With [skillshare](https://github.com/runkids/skillshare), which syncs one skill to all your agents:
+
+```sh
+skillshare install sciasxp/architecture-review-skill
+```
+
 Restart the agent afterwards, then ask for the skill by name (`/architecture-review` in Claude Code). The skill sets `disable-model-invocation: true`, so agents that honour it run it only when you ask.
 
 ### Supported agents
