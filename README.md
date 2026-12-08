@@ -1,27 +1,47 @@
 # architecture-review
 
-An agent skill that reviews a codebase's architecture, or draws it as it is today. It works on any stack through **profiles** detected from the repo.
+An agent skill that reviews your codebase's architecture, proposes refactors sized to the project, and carries out the one you pick.
 
-| Mode | What it does |
-|---|---|
-| `review` (default) | Identifies the architectural styles already in use, sizes the target to the project, reports deepening candidates as a visual HTML report, grills the one you pick, runs the refactor and locks it in with fitness tests. |
-| `map` | Read-only. Draws the current architecture as an annotated HTML diagram: attention points, solutions already applied, migrations in progress, written rules vs code, hot spots, design patterns. |
+Based on Matt Pocock's [`improve-codebase-architecture`](https://github.com/mattpocock/skills) skill.
+
+<p align="center"><img src="docs/how-it-works.svg" alt="Review mode: profile, scope, fit, lenses and report read the code; grill, refactor and lock in change it with your approval. Map mode draws the current architecture, and an opportunity picked there continues at the grill step." width="100%"></p>
+
+## Quick start
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/main/install.sh | sh
+```
+
+Restart your agent and ask for the skill by name. In Claude Code:
+
+```text
+/architecture-review        review: find what to improve, then do it
+/architecture-review map    map: draw the architecture as it is, change nothing
+```
+
+## What makes it different
+
+- **It fits the project to its size.** It names the style you already use and sizes the target: a five-screen app keeps its framework's pattern, and a layer stays only if it earns its place.
+- **It shows before it asks.** You get an offline HTML report with before/after diagrams, the cost of each change and the scenario it improves.
+- **It changes nothing on its own.** You pick a candidate, answer its questions and approve the plan. The refactor then runs in small steps, each with a green build.
+- **It locks the decision in.** Each refactor ends with a fitness test in your own suite and an ADR, so the architecture cannot drift back unnoticed.
+
+## Stacks
 
 | Profile | Detected by | Covers |
 |---|---|---|
 | `apple` | `*.xcodeproj`, `Package.swift`, `project.yml` | Swift on iOS, iPadOS, macOS, watchOS, visionOS |
 | `android` | `settings.gradle(.kts)` + an Android plugin | Kotlin and Java, Compose and Views, Gradle modules, KMP |
-| `generic` | fallback | any other repo, with the stack-neutral lenses only |
+| `generic` | anything else | any repo, with the stack-neutral lenses |
 
-Adding a stack means adding `skills/architecture-review/profiles/<name>/`; the contract is in [PROFILES.md](skills/architecture-review/PROFILES.md).
+To add a stack, add a folder under `skills/architecture-review/profiles/`. The contract is in [PROFILES.md](skills/architecture-review/PROFILES.md).
 
 ## Install
 
-Into every supported agent found on the machine:
+The quick start installs into every supported agent it finds. `./install.sh --list` shows what it sees.
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/main/install.sh | sh
-```
+<details>
+<summary>Other ways to install</summary>
 
 Into chosen agents only:
 
@@ -29,7 +49,7 @@ Into chosen agents only:
 curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/main/install.sh | sh -s -- --agent claude,codex
 ```
 
-From a clone (`--link` symlinks the skill, so `git pull` updates every agent):
+From a clone; `--link` symlinks the skill, so `git pull` updates every agent:
 
 ```sh
 git clone https://github.com/sciasxp/architecture-review-skill.git
@@ -37,15 +57,16 @@ cd architecture-review-skill
 ./install.sh --link
 ```
 
-With [skillshare](https://github.com/runkids/skillshare), which syncs one skill to all your agents:
+With [skillshare](https://github.com/runkids/skillshare):
 
 ```sh
 skillshare install sciasxp/architecture-review-skill
 ```
 
-Restart the agent afterwards, then ask for the skill by name (`/architecture-review` in Claude Code). The skill sets `disable-model-invocation: true`, so agents that honour it run it only when you ask.
+</details>
 
-### Supported agents
+<details>
+<summary>Supported agents</summary>
 
 | Agent | `--agent` | Skills folder |
 |---|---|---|
@@ -53,56 +74,59 @@ Restart the agent afterwards, then ask for the skill by name (`/architecture-rev
 | Codex CLI | `codex` | `~/.agents/skills` |
 | pi | `pi` | `~/.pi/agent/skills` |
 | OpenCode | `opencode` | `$XDG_CONFIG_HOME/opencode/skills`, else `~/.config/opencode/skills` |
-| Gemini CLI | `gemini` | `~/.gemini/skills` |
+| Gemini CLI | `gemini` | `~/.gemini/skills` (turn on its experimental Agent Skills setting) |
 | Hermes | `hermes` | `~/.hermes/skills` |
 | shared | `agents` | `~/.agents/skills`, the Codex folder, for other agents that read it (never picked automatically) |
 | anything else | `--dir PATH` | `PATH/architecture-review` |
 
-An agent counts as found when its config folder exists (`$CODEX_HOME`, else `~/.codex`, for Codex) or its command is on `PATH`; Hermes counts by its folder only. `./install.sh --list` shows what it sees.
+An agent counts as found when its config folder exists (`$CODEX_HOME`, else `~/.codex`, for Codex) or its command is on `PATH`. Hermes counts by its folder only.
 
-Gemini CLI loads skills only with its experimental Agent Skills setting turned on.
+</details>
 
-### Options
+<details>
+<summary>Options, update and uninstall</summary>
 
 | Option | Effect |
 |---|---|
-| `-a, --agent LIST` | Comma-separated agents (see table). |
+| `-a, --agent LIST` | Comma-separated agents (see the table above). |
 | `--all` | Every agent except `agents`. |
 | `-d, --dir PATH` | Also install into `PATH/architecture-review`. Repeatable. |
 | `--link` | Symlink to the checkout instead of copying. |
 | `-f, --force` | Replace an `architecture-review` folder this installer did not create. |
-| `--uninstall` | Remove it from the selected agents. |
+| `--uninstall` | Remove the skill from the selected agents. |
 | `-n, --dry-run` | Show what would happen. |
 | `--ref REF` | Branch or tag to download (one-line form). |
 
-The installer replaces only what it created, found by a marker file in a copy, or for a link by the target it recorded beside it (`.architecture-review.installer-link`). A folder or link it did not create is left alone and the run exits with an error, unless you pass `--force`. That keeps a skill managed by another tool, such as a symlink from a skill manager, from being overwritten.
-
-It needs a POSIX `sh`; the one-line form also needs `curl` and `tar`. On Windows, run it from WSL or Git Bash.
-
-### Update and uninstall
-
 ```sh
-curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/main/install.sh | sh   # update copies
-curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/main/install.sh | sh -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/main/install.sh | sh                    # update
+curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/main/install.sh | sh -s -- --uninstall  # remove
 ```
 
-Selecting `codex` also removes a copy an older version of this installer left in `~/.codex/skills`, which Codex no longer reads.
+The installer only replaces what it created. It recognises a copy by a marker file and a link by the target it recorded beside it. Anything else, such as a link from a skill manager, is left alone unless you pass `--force`. Selecting `codex` also removes a copy that older versions left in `~/.codex/skills`.
 
-## Layout
+It needs a POSIX `sh`. The one-line form also needs `curl` and `tar`. On Windows, run it from WSL or Git Bash.
+
+The skill sets `disable-model-invocation: true`, so agents that honour it run the skill only when you ask for it.
+
+</details>
+
+## Inside the skill
 
 ```
-install.sh
 skills/architecture-review/
-  SKILL.md          entry point: modes and the review process
-  MAP.md            the map mode
-  PROFILES.md       profile detection and contract
-  profiles/
-    apple/          probes, styles, platform lens, Swift fitness templates
-    android/        probes, styles, platform lens, Kotlin fitness templates
-  assets/ scripts/ references/   bundled docsite template, checker, component catalogue
-  lenses/           stack-neutral lenses (depth, dependencies, domain, change, ...)
-  *.md              report, refactor, fitness, vocabulary and fit guides
+  SKILL.md        entry point: the review steps
+  MAP.md          map mode
+  PROFILES.md     how stacks are detected, and the profile contract
+  profiles/       apple, android: probes, styles, platform lens, fitness test templates
+  lenses/         stack-neutral lenses: depth, domain, dependencies, change, ...
+  assets/ scripts/ references/   report template, page checker, component catalogue
 ```
+
+## Credits
+
+This skill starts from Matt Pocock's [`improve-codebase-architecture`](https://github.com/mattpocock/skills): deep modules, the deletion test, grilling the chosen candidate and the HTML report all come from there. On top of that it adds stack profiles, sizing the architecture to the project, map mode, and locking each decision in with fitness functions.
+
+When they are installed, it also loads his `codebase-design`, `grilling`, `domain-modeling` and `tdd` skills. The vocabulary it borrows from architecture books, and how it settles their conflicts, is in [VOCABULARY.md](skills/architecture-review/VOCABULARY.md).
 
 ## License
 
