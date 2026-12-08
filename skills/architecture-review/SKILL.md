@@ -83,7 +83,7 @@ Done when: every lens was applied to the scoped area and each returned zero or m
 
 Sub-agents can be wrong: before rendering, verify by reading the code the claims behind the top recommendation and every side finding. A claim still unverified is marked "unverified" in the report.
 
-Render the candidates as an offline HTML report in the `docsite` layout following [REPORT.md](REPORT.md), verify it with docsite's checker, open it, and give the user its absolute path. Do NOT propose interfaces yet. Ask: "Which of these would you like to explore?"
+Render the candidates as an offline HTML report in the bundled docsite layout following [REPORT.md](REPORT.md), verify it with the bundled checker, open it, and give the user its absolute path. Do NOT propose interfaces yet. Ask: "Which of these would you like to explore?"
 
 ### 5. Grill the chosen candidate
 

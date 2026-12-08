@@ -69,7 +69,7 @@ Same rule as review step 4: read the code behind every `A` marked `high`, every 
 
 ### 5. Render and hand off
 
-Render per [Page map](#page-map), verify with docsite's checker, open it, give the absolute path. The checker needs the `playwright` package: when it is missing, `npm i playwright` in a scratch folder and run the checker from there. Look at each figure's light and dark capture before handing it over: pin labels and box text overflow is the usual defect. Then ask: "Which opportunity would you like to take to review?" On a pick, continue the review at step 3 for that seed alone (no rescan of the area), then step 5 onward.
+Render per [Page map](#page-map), verify with the checker (`scripts/verificar.mjs`), open it, give the absolute path. The checker needs the `playwright` package: when it is missing, `npm i playwright` in a scratch folder and run the checker from there. Look at each figure's light and dark capture before handing it over: pin labels and box text overflow is the usual defect. Then ask: "Which opportunity would you like to take to review?" On a pick, continue the review at step 3 for that seed alone (no rescan of the area), then step 5 onward.
 
 ## Annotation catalogue
 
