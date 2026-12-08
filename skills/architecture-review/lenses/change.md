@@ -13,7 +13,7 @@ Reads the history, not just the tree: how the code behaves under change.
 
 ```bash
 # Files that change together (co-change pairs) over the last 300 commits, tests excluded
-git log -300 --name-only --pretty=format:'--' -- "${PATHSPEC[@]}" "${TESTX[@]}" | awk 'function pairs(){if(n>1)for(i in f)for(j in f)if(i<j)print i" | "j; delete f; n=0} /^--/{pairs(); next} NF{f[$0]=1;n++} END{pairs()}' | sort | uniq -c | sort -rn | head -20
+git log -300 --name-only --pretty=format:'--' -- "${PATHSPEC[@]}" "${TESTX[@]}" | grep -vE "$SKIP" | awk 'function pairs(){if(n>1)for(i in f)for(j in f)if(i<j)print i" | "j; delete f; n=0} /^--/{pairs(); next} NF{f[$0]=1;n++} END{pairs()}' | sort | uniq -c | sort -rn | head -20
 grep -rnE 'TODO|FIXME|HACK|XXX' "${INC[@]}" . | grep -vE "$SKIP" | awk -F: '{print $1}' | sort | uniq -c | sort -rn | head
 ```
 
