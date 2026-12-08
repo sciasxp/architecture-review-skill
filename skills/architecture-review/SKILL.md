@@ -39,7 +39,7 @@ Read `CLAUDE.md` / `AGENTS.md`, the domain glossary (`GLOSSARY.md` or `CONTEXT.m
 - Otherwise find the **hot spots**: churn over a good stretch of history.
 
 ```bash
-git log --since="6 months ago" --name-only --pretty=format: -- "${PATHSPEC[@]}" | sort | uniq -c | sort -rn | head -30
+git log --since="6 months ago" --name-only --pretty=format: -- "${PATHSPEC[@]}" "${TESTX[@]}" | grep -v '^$' | sort | uniq -c | sort -rn | head -30
 ```
 
 No commits in that window (a dormant repo): use the 12 months up to the last commit, and say so.

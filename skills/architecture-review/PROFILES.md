@@ -68,7 +68,7 @@ Shell state does not persist between commands: prefix every probe with the activ
 ```bash
 EXT='swift'                                  # extensions, space-separated (for reports)
 INC=(--include='*.swift')                    # grep include flags
-SKIP='/\.build/|/DerivedData/'               # paths to drop from grep output (ERE)
+SKIP='(^|/)(\.build|DerivedData)/'          # paths to drop from grep and git ls-files output (ERE)
 PATHSPEC=('*.swift')                         # git pathspecs for history probes
 TESTX=(':(exclude)*Tests*')                  # git pathspecs that drop test code
 ```

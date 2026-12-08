@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="DESCRIÇÃO EM UMA FRASE">
+<meta name="description" content="ONE-SENTENCE DESCRIPTION">
 <meta name="color-scheme" content="light dark">
-<title>Tema · Como funciona</title>
+<title>Topic · How it works</title>
 <style>
-/* Identidade visual dos docsites (skill docsite): coluna, serifa e figuras em SVG. Origem: docs/knowledge-base.html. */
+/* Docsite look: one reading column, serif body, figures in inline SVG. */
 :root{
  --bg:#f5f7f8;--surface:#fff;--fg:#17212b;--muted:#56636f;--line:#d3dbe1;
  --w1:#0e6e80;--w2:#1f8a5b;--w3:#7a5ac8;--inv:#b56f12;--danger:#b3392f;--code-bg:#eaeff2;
@@ -158,41 +158,41 @@ noscript p{border:1px solid var(--line);padding:12px;font-family:var(--ui);font-
 <body>
 <main>
 <header class="read">
- <div class="toolbar"><span class="mark">projeto / guia visual</span><div class="tools"><button id="theme" aria-label="Alternar tema claro ou escuro">Alternar tema</button><button id="print">Imprimir</button></div></div>
- <div class="eyebrow">Categoria · escopo · propriedade</div>
- <h1>Tema:<br>como funciona</h1>
- <p class="lede">Uma ou duas frases: o que é e para que serve.</p>
- <div class="meta" data-fontes="CAMINHO/DA/FONTE.md DIRETORIO/DA/FONTE/"><span><b>Base:</b> <code>COMMIT</code></span><span><b>Atualização:</b> DD mmm AAAA</span><span><b>Formato:</b> HTML offline</span></div>
- <nav aria-label="Navegação do documento"><a href="#mapa">Mapa</a></nav>
+ <div class="toolbar"><span class="mark">project / visual guide</span><div class="tools"><button id="theme" aria-label="Switch between light and dark theme">Toggle theme</button><button id="print">Print</button></div></div>
+ <div class="eyebrow">Category · scope · property</div>
+ <h1>Topic:<br>how it works</h1>
+ <p class="lede">One or two sentences: what it is and what it is for.</p>
+ <div class="meta" data-fontes="PATH/TO/SOURCE.md SOURCE/DIRECTORY/"><span><b>Base:</b> <code>COMMIT</code></span><span><b>Updated:</b> DD Mon YYYY</span><span><b>Format:</b> offline HTML</span></div>
+ <nav aria-label="Document navigation"><a href="#overview">Overview</a></nav>
 </header>
-<noscript><p>Os diagramas e a documentação funcionam sem JavaScript. Os botões de tema e impressão exigem JavaScript.</p></noscript>
+<noscript><p>The diagrams and text work without JavaScript. The theme and print buttons need it.</p></noscript>
 
-<section class="read" id="mapa">
- <h2>Pergunta que o leitor traz</h2>
- <p>No máximo dois parágrafos curtos que preparam a figura.</p>
+<section class="read" id="overview">
+ <h2>Question the reader brings</h2>
+ <p>At most two short paragraphs that set up the figure.</p>
 </section>
 <figure>
- <div class="fig-title">Título da figura</div>
- <div class="legend"><span><i class="key" style="--c:var(--w1)"></i>Fluxo principal</span><span><i class="key" style="--c:var(--w3)"></i>Fonte externa</span></div>
+ <div class="fig-title">Figure title</div>
+ <div class="legend"><span><i class="key" style="--c:var(--w1)"></i>Main flow</span><span><i class="key" style="--c:var(--w3)"></i>External source</span></div>
  <div class="scroll">
  <svg class="dia" viewBox="0 0 916 160" role="img" aria-labelledby="ex-title ex-desc">
-  <title id="ex-title">Exemplo de fluxo</title><desc id="ex-desc">A entrada passa pelo processamento e gera a saída. Uma fonte externa alimenta o processamento.</desc>
+  <title id="ex-title">Example flow</title><desc id="ex-desc">The input goes through processing and produces the output. An external source feeds the processing.</desc>
   <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10Z"/></marker></defs>
   <rect class="box teal" x="4" y="25" width="200" height="105" rx="9"/>
-  <text class="t" x="20" y="54">Entrada</text><text class="s" x="20" y="81">o que chega</text><text class="m" x="20" y="105">comando ou arquivo</text>
+  <text class="t" x="20" y="54">Input</text><text class="s" x="20" y="81">what arrives</text><text class="m" x="20" y="105">command or file</text>
   <path class="ln" d="M204,77H354" marker-end="url(#arrow)"/>
   <rect class="box teal" x="356" y="25" width="200" height="105" rx="9"/>
-  <text class="t" x="372" y="54">Processamento</text><text class="s" x="372" y="81">o que acontece</text>
+  <text class="t" x="372" y="54">Processing</text><text class="s" x="372" y="81">what happens</text>
   <path class="ln" d="M556,77H706" marker-end="url(#arrow)"/>
   <rect class="box purple" x="708" y="25" width="204" height="105" rx="9"/>
-  <text class="t" x="724" y="54">Saída</text><text class="s" x="724" y="81">o que o leitor recebe</text>
+  <text class="t" x="724" y="54">Output</text><text class="s" x="724" y="81">what the reader gets</text>
  </svg>
  </div>
- <figcaption>Legenda: o que observar na figura, em uma frase.</figcaption>
+ <figcaption>Caption: what to look at in the figure, in one sentence.</figcaption>
 </figure>
 
 <section class="read">
- <footer class="footer"><p>Um arquivo só: CSS, SVG e JavaScript incorporados. Sem fontes, bibliotecas, imagens ou serviços externos.</p><a href="#mapa">Voltar ao início</a></footer>
+ <footer class="footer"><p>One file: CSS, SVG and JavaScript inline. No external fonts, libraries, images or services.</p><a href="#overview">Back to top</a></footer>
 </section>
 </main>
 <script>

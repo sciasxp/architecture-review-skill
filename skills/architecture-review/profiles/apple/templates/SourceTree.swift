@@ -77,12 +77,30 @@ extension SourceTree.File {
         Set(text.split { !($0.isLetter || $0.isNumber || $0 == "_") })
     }
 
-    /// Declarations that widen the module's interface beyond its own target.
+    /// Declarations that widen the module's interface beyond its own target: lines whose
+    /// leading attributes (`@MainActor`, `@available(iOS 17, *)`) and modifiers include
+    /// `public`, `open` or `package`, imports excepted.
     var exportedDeclarationCount: Int {
-        text.split(whereSeparator: \.isNewline).count { line in
-            let trimmed = line.drop { $0.isWhitespace }
-            return (trimmed.hasPrefix("public ") || trimmed.hasPrefix("open ") || trimmed.hasPrefix("package "))
-                && !trimmed.contains(" import ")
+        let modifiers: Set<Substring> = [
+            "public", "open", "package", "internal", "fileprivate", "private", "final", "nonisolated",
+            "override", "static", "convenience", "required", "dynamic", "lazy", "mutating", "indirect", "distributed",
+        ]
+        let exported: Set<Substring> = ["public", "open", "package"]
+        return text.split(whereSeparator: \.isNewline).count { line in
+            var tokens = line.split(whereSeparator: \.isWhitespace)[...]
+            var isExported = false
+            var depth = 0   // open parentheses of an attribute's arguments
+            while let token = tokens.first {
+                if depth > 0 || token.hasPrefix("@") {
+                    depth += token.count { $0 == "(" } - token.count { $0 == ")" }
+                } else if modifiers.contains(token) {
+                    isExported = isExported || exported.contains(token)
+                } else {
+                    break
+                }
+                tokens = tokens.dropFirst()
+            }
+            return isExported && tokens.first != "import"
         }
     }
 

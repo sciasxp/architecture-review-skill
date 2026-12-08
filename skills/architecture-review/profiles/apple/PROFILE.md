@@ -11,7 +11,7 @@ Swift on iOS, iPadOS, macOS, watchOS and visionOS: SwiftUI/UIKit/AppKit, SwiftDa
 ```bash
 EXT='swift'
 INC=(--include='*.swift')
-SKIP='/\.build/|/DerivedData/|/Pods/|/Carthage/|/SourcePackages/'
+SKIP='(^|/)(\.build|DerivedData|Pods|Carthage|SourcePackages)/'
 PATHSPEC=('*.swift')
 TESTX=(':(exclude)*Tests*')
 ```
@@ -73,9 +73,10 @@ The platform lens is [platform.md](platform.md).
 | change | force unwraps, `// swiftlint:disable`, disabled tests in a hot spot | generic TODO probe |
 
 ```bash
-# Protocols with exactly one conformer (hypothetical seams); a conformer that is a test fake makes it real
-grep -rhoE 'protocol [A-Z][A-Za-z0-9]*' "${INC[@]}" . | awk '{print $2}' | sort -u | while read p; do
-  n=$(grep -rlE ":[^{]*\b$p\b" "${INC[@]}" . | wc -l); [ "$n" -le 1 ] && echo "$p conformers=$n"; done
+# Protocols with exactly one conformer (hypothetical seams); a conformer that is a test fake makes it real.
+# A conformer is a type or extension declaring P after its name; a property typed P does not count.
+grep -rnoE 'protocol [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u | while read p; do
+  n=$(grep -rlE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$p\b" "${INC[@]}" . | grep -vE "$SKIP" | wc -l); [ "$n" -le 1 ] && echo "$p conformers=$n"; done
 # Framework imports per top-level folder
 for d in $(find . -maxdepth 2 -type d -not -path '*/.*' -not -path '*/.build*'); do
   imp=$(grep -rhE '^\s*(@[A-Za-z]+ +)*import ' "${INC[@]}" "$d" 2>/dev/null | awk '{print $NF}' | sort | uniq -c | sort -rn | head -6 | tr '\n' ' ')
@@ -146,7 +147,7 @@ Idioms that fill MAP.md's pattern roles on Apple platforms:
 
 ```bash
 # Protocols with two or more conformers and classes with two or more subclasses (Strategy, Template Method leads)
-grep -rhoE '(protocol|class) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | awk '{print $2}' | sort -u | while read b; do
-  n=$(grep -rlE ":[^{]*\b$b\b" "${INC[@]}" . | grep -vE "$SKIP" | wc -l); [ "$n" -ge 2 ] && echo "$b users=$n"; done | sort -t= -k2 -rn | head -20
+grep -rnoE '(protocol|class) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u | while read b; do
+  n=$(grep -rlE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$b\b" "${INC[@]}" . | grep -vE "$SKIP" | wc -l); [ "$n" -ge 2 ] && echo "$b conformers=$n"; done | sort -t= -k2 -rn | head -20
 grep -rnE 'static (let|var) shared\b' "${INC[@]}" . | grep -vE "$SKIP" | wc -l
 ```

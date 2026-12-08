@@ -1,8 +1,8 @@
 # HTML report
 
-The report is a **docsite**, built on this skill's own [assets/template.html](assets/template.html), the component catalogue in [references/componentes.md](references/componentes.md) and the checker [scripts/verificar.mjs](scripts/verificar.mjs). Nothing outside this skill is needed; do not fall back to another layout.
+The report is a **docsite**, built on this skill's own [assets/template.html](assets/template.html), the component catalogue in [references/components.md](references/components.md) and the checker [scripts/verify.mjs](scripts/verify.mjs). Nothing outside this skill is needed; do not fall back to another layout.
 
-One offline HTML file (CSS, SVG and JS inline; no CDN, no web fonts, no Mermaid), written outside the repo to `${TMPDIR:-/tmp}/architecture-review-<timestamp>.html`, opened with `open <path>`, its absolute path given to the user. Prose in the user's language (set `<html lang>` and translate the toolbar buttons to match); the VOCABULARY.md terms stay in English.
+One offline HTML file (CSS, SVG and JS inline; no CDN, no web fonts, no Mermaid), written outside the repo to `${TMPDIR:-/tmp}/architecture-review-<timestamp>.html`, opened with `open <path>`, its absolute path given to the user. Prose in the user's language (set `<html lang>` and translate the toolbar buttons, their `aria-label`s, the `noscript` note and the footer to match); the VOCABULARY.md terms stay in English.
 
 Two altitudes (the **penthouse** and the **engine room**): the top of the page lets someone who never opens the IDE make the call; the candidate sections below carry the code-level evidence. The docsite rule holds: **figure first**, the prose only sets up and captions the figure.
 
@@ -12,7 +12,7 @@ Two altitudes (the **penthouse** and the **engine room**): the top of the page l
 2. Fill the sections in the [page map](#page-map), each as `section.read` (an `h2` and at most two short paragraphs) followed by its `figure` or structured component.
 3. Draw every diagram as inline `svg.dia` with the [diagram conventions](#diagram-conventions). No hex outside `:root`.
 4. Review all prose, captions, SVG text and `aria-label`, in the report's language: if the `humanizer` skill is installed, run it over them; either way, reread the page for generated-text tells (one-line closers, forced triads, "not X, but Y" contrasts, excess dashes, inflated adjectives) and fix each. Text changed here goes back through the review.
-5. Verify with `node <this skill dir>/scripts/verificar.mjs <report.html> <scratch dir>/report-shots`, run from a folder where the `playwright` package resolves. Done when it exits 0 and the light, dark and 375 px captures are legible. If Playwright is not available, say so in the reply; do not claim the report was verified.
+5. Verify with `node <this skill dir>/scripts/verify.mjs <report.html> <scratch dir>/report-shots`, run from a folder where the `playwright` package resolves (when it does not: `npm i playwright && npx playwright install chromium` in a scratch folder, and run from there; a global `npm i -g` is not found). Done when it exits 0 and the light, dark and 375 px captures are legible. If Playwright is not available, say so in the reply; do not claim the report was verified.
 
 ## Page map
 

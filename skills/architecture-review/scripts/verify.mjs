@@ -1,6 +1,8 @@
-// Verifica um docsite: claro, escuro, alternância de tema, 375 px, sem JavaScript e impressão.
-// Uso: node verificar.mjs <docsite.html> <pasta-das-capturas>
-// Precisa do Playwright: usa o do projeto atual (node_modules) ou um instalado globalmente.
+// Checks a docsite: light, dark, theme toggle, 375 px, no JavaScript, and print.
+// Usage: node verify.mjs <docsite.html> <captures-folder>
+// Needs Playwright resolvable from the current folder (its node_modules or a parent's) or from this
+// script's folder. A global install (npm i -g) is not found by Node: install it in a scratch folder.
+// Exit codes: 0 all checks pass, 1 a check failed, 2 usage error or Playwright missing.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
@@ -8,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 
 const [html, out] = process.argv.slice(2);
 if (!html || !out) {
-  console.error('Uso: node verificar.mjs <docsite.html> <pasta-das-capturas>');
+  console.error('Usage: node verify.mjs <docsite.html> <captures-folder>');
   process.exit(2);
 }
 mkdirSync(out, { recursive: true });
@@ -20,7 +22,7 @@ function loadChromium() {
       try { return req(name).chromium; } catch {}
     }
   }
-  console.error('Playwright não encontrado. Rode no diretório de um projeto que o tenha ou instale com: npm i -g playwright');
+  console.error('Playwright not found. In a scratch folder run: npm i playwright && npx playwright install chromium; then run this script from that folder.');
   process.exit(2);
 }
 
@@ -34,8 +36,8 @@ async function check(name, opts, act) {
   const ctx = await browser.newContext(opts);
   const page = await ctx.newPage();
   const problems = [];
-  page.on('pageerror', (e) => problems.push('erro: ' + e));
-  page.on('request', (r) => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) problems.push('externo: ' + r.url()); });
+  page.on('pageerror', (e) => problems.push('error: ' + e));
+  page.on('request', (r) => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) problems.push('external: ' + r.url()); });
   await page.goto(url);
   if (act) await act(page);
   const { scrollW, clientW, overflow } = await page.evaluate(() => {
@@ -48,48 +50,48 @@ async function check(name, opts, act) {
         .slice(0, 5).map((el) => el.tagName.toLowerCase() + (el.className ? '.' + el.className : '')),
     };
   });
-  if (scrollW > clientW) problems.push(`rolagem horizontal: ${scrollW} > ${clientW}`);
-  if (overflow.length) problems.push('fora da tela: ' + overflow.join(', '));
+  if (scrollW > clientW) problems.push(`horizontal scroll: ${scrollW} > ${clientW}`);
+  if (overflow.length) problems.push('off screen: ' + overflow.join(', '));
   await page.screenshot({ path: join(out, `${name}.png`), fullPage: true });
   await ctx.close();
   report[name] = problems.length ? problems : 'ok';
   if (problems.length) fail = true;
 }
 
-await check('claro', { viewport: { width: 1200, height: 900 }, colorScheme: 'light' });
-await check('escuro', { viewport: { width: 1200, height: 900 }, colorScheme: 'dark' });
-await check('tema-alternado', { viewport: { width: 1200, height: 900 }, colorScheme: 'light' }, (p) => p.click('#theme'));
-await check('largura-375', { viewport: { width: 375, height: 800 }, colorScheme: 'light' });
-await check('sem-js', { viewport: { width: 1200, height: 900 }, javaScriptEnabled: false });
+await check('light', { viewport: { width: 1200, height: 900 }, colorScheme: 'light' });
+await check('dark', { viewport: { width: 1200, height: 900 }, colorScheme: 'dark' });
+await check('theme-toggled', { viewport: { width: 1200, height: 900 }, colorScheme: 'light' }, (p) => p.click('#theme'));
+await check('width-375', { viewport: { width: 375, height: 800 }, colorScheme: 'light' });
+await check('no-js', { viewport: { width: 1200, height: 900 }, javaScriptEnabled: false });
 
-// Impressão: toolbar, nav e controles somem; details abrem no beforeprint.
+// Print: toolbar, nav and controls hide; details open on beforeprint.
 const ctx = await browser.newContext();
 const page = await ctx.newPage();
 await page.goto(url);
 await page.emulateMedia({ media: 'print' });
 await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
 const print = await page.evaluate(() => ({
-  visiveis: ['nav', '.tools', '.cmd-tabs', '.copy', '.controls']
+  visible: ['nav', '.tools', '.cmd-tabs', '.copy', '.controls']
     .filter((s) => [...document.querySelectorAll(s)].some((el) => getComputedStyle(el).display !== 'none')),
-  detailsFechados: [...document.querySelectorAll('details')].filter((d) => !d.open).length,
+  closedDetails: [...document.querySelectorAll('details')].filter((d) => !d.open).length,
 }));
-await page.screenshot({ path: join(out, 'impressao.png'), fullPage: true });
+await page.screenshot({ path: join(out, 'print.png'), fullPage: true });
 const printProblems = [];
-if (print.visiveis.length) printProblems.push('visível na impressão: ' + print.visiveis.join(', '));
-if (print.detailsFechados) printProblems.push(`${print.detailsFechados} details fechados`);
-report.impressao = printProblems.length ? printProblems : 'ok';
+if (print.visible.length) printProblems.push('visible in print: ' + print.visible.join(', '));
+if (print.closedDetails) printProblems.push(`${print.closedDetails} details closed`);
+report.print = printProblems.length ? printProblems : 'ok';
 if (printProblems.length) fail = true;
 
-// Todo link da nav chega a um id.
+// Every nav link reaches an id.
 const statics = await page.evaluate(() => {
   const missing = [...document.querySelectorAll('nav a[href^="#"]')]
     .map((a) => a.getAttribute('href').slice(1)).filter((id) => !document.getElementById(id));
   return { missing };
 });
-report.nav = statics.missing.length ? ['âncora sem id: ' + statics.missing.join(', ')] : 'ok';
+report.nav = statics.missing.length ? ['anchor without id: ' + statics.missing.join(', ')] : 'ok';
 if (statics.missing.length) fail = true;
 await browser.close();
 
 console.log(JSON.stringify(report, null, 1));
-console.log(`Capturas em ${resolve(out)}: olhe claro, escuro e largura-375 para legibilidade.`);
+console.log(`Captures in ${resolve(out)}: check light, dark and width-375 for legibility.`);
 process.exit(fail ? 1 : 0);

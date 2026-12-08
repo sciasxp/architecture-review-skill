@@ -50,15 +50,17 @@ Restart the agent afterwards, then ask for the skill by name (`/architecture-rev
 | Agent | `--agent` | Skills folder |
 |---|---|---|
 | Claude Code | `claude` | `$CLAUDE_CONFIG_DIR/skills`, else `~/.claude/skills` |
-| Codex CLI | `codex` | `$CODEX_HOME/skills`, else `~/.codex/skills` |
+| Codex CLI | `codex` | `~/.agents/skills` |
 | pi | `pi` | `~/.pi/agent/skills` |
 | OpenCode | `opencode` | `$XDG_CONFIG_HOME/opencode/skills`, else `~/.config/opencode/skills` |
 | Gemini CLI | `gemini` | `~/.gemini/skills` |
 | Hermes | `hermes` | `~/.hermes/skills` |
-| shared | `agents` | `~/.agents/skills` (never picked automatically) |
+| shared | `agents` | `~/.agents/skills`, the Codex folder, for other agents that read it (never picked automatically) |
 | anything else | `--dir PATH` | `PATH/architecture-review` |
 
-An agent counts as found when its config folder exists or its command is on `PATH`. `./install.sh --list` shows what it sees.
+An agent counts as found when its config folder exists (`$CODEX_HOME`, else `~/.codex`, for Codex) or its command is on `PATH`; Hermes counts by its folder only. `./install.sh --list` shows what it sees.
+
+Gemini CLI loads skills only with its experimental Agent Skills setting turned on.
 
 ### Options
 
@@ -73,7 +75,7 @@ An agent counts as found when its config folder exists or its command is on `PAT
 | `-n, --dry-run` | Show what would happen. |
 | `--ref REF` | Branch or tag to download (one-line form). |
 
-The installer replaces only what it created, found by a marker file or a link to the checkout. A folder or link it did not create is left alone and the run exits with an error, unless you pass `--force`. That keeps a skill managed by another tool, such as a symlink from a skill manager, from being overwritten.
+The installer replaces only what it created, found by a marker file in a copy, or for a link by the target it recorded beside it (`.architecture-review.installer-link`). A folder or link it did not create is left alone and the run exits with an error, unless you pass `--force`. That keeps a skill managed by another tool, such as a symlink from a skill manager, from being overwritten.
 
 It needs a POSIX `sh`; the one-line form also needs `curl` and `tar`. On Windows, run it from WSL or Git Bash.
 

@@ -47,14 +47,21 @@ class ArchitectureFitnessTest {
         assertTrue("core/domain exports $count top-level declarations; budget is $budget", count <= budget)
     }
 
-    /** ADR-0005: feature modules never depend on each other; they meet in :app. */
+    /** ADR-0005: feature modules never depend on other features; they meet in :app. A feature's own :api/:impl pair may. */
     @Test
     fun featuresDoNotDependOnFeatures() {
-        val featureDependency = Regex("""project\((?:path:\s*)?['"]:features?:|projects\.features?\.""")
+        val featureDependency = Regex("""project\((?:path:\s*)?['"]:features?:([\w-]+)|projects\.features?\.(\w+)""")
+        fun key(name: String) = name.replace("-", "").replace("_", "").lowercase()  // foo-bar and projects.feature.fooBar match
         val violations = SourceTree.files("feature", setOf("kts", "gradle"))
             .filter { it.path.endsWith("build.gradle.kts") || it.path.endsWith("build.gradle") }
-            .filter { featureDependency.containsMatchIn(it.text) }
-            .map { it.path }
+            .flatMap { file ->
+                val own = key(file.path.split("/")[1])  // "feature/<name>/..."
+                featureDependency.findAll(file.text)
+                    .map { match -> match.groupValues[1].ifEmpty { match.groupValues[2] } }
+                    .filter { key(it) != own }
+                    .map { "${file.path}: depends on feature $it" }
+                    .toList()
+            }
         assertTrue("feature modules depending on features:\n${violations.joinToString("\n")}", violations.isEmpty())
     }
 }

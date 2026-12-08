@@ -11,7 +11,7 @@ Kotlin and Java on Android: Jetpack Compose or Views, ViewModel, coroutines/Flow
 ```bash
 EXT='kt java'
 INC=(--include='*.kt' --include='*.java')
-SKIP='/build/|/\.gradle/|/generated/|/\.idea/'
+SKIP='(^|/)(build|\.gradle|generated|\.idea)/'
 PATHSPEC=('*.kt' '*.java')
 TESTX=(':(exclude)*src/test/*' ':(exclude)*src/androidTest/*' ':(exclude)*src/*Test/*')
 ```
@@ -73,9 +73,11 @@ The platform lens is [platform.md](platform.md).
 | change | `!!`, `@Suppress`, `//noinspection`, `@Ignore`d tests, a growing `lint-baseline.xml` in a hot spot | generic TODO probe |
 
 ```bash
-# Interfaces with exactly one implementation (hypothetical seams); a test fake or a @TestInstallIn replacement makes it real
-grep -rhoE '(fun )?interface [A-Z][A-Za-z0-9]*' "${INC[@]}" . | awk '{print $NF}' | sort -u | while read i; do
-  n=$(grep -rlE "(:[^{=]*\b$i\b|implements [^{]*\b$i\b)" "${INC[@]}" . | grep -vE "$SKIP" | wc -l); [ "$n" -le 1 ] && echo "$i implementations=$n"; done
+# Interfaces with exactly one implementation (hypothetical seams); a test fake or a @TestInstallIn replacement makes it real.
+# An implementation is a class or object naming I after its constructor (or on the `) :` line that closes a
+# multi-line one), or Java `implements I`; a property or parameter typed I does not count.
+grep -rnoE '(fun )?interface [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u | while read i; do
+  n=$(grep -rlE "((class|object)( [A-Za-z0-9_]+)?(<[^>]*>)?[^({:=]*(\([^)]*\))?|^[[:space:]]*\))[[:space:]]*:[^{=]*\b$i\b|implements [^{]*\b$i\b" "${INC[@]}" . | grep -vE "$SKIP" | wc -l); [ "$n" -le 1 ] && echo "$i implementations=$n"; done
 # Package imports per module (first two segments)
 for m in $(grep -rlE 'android|kotlin|java' --include='build.gradle*' . | grep -vE "$SKIP" | xargs -n1 dirname | sort -u); do
   imp=$(grep -rhE '^import ' "${INC[@]}" "$m/src/main" 2>/dev/null | awk '{print $2}' | cut -d. -f1-2 | sort | uniq -c | sort -rn | head -6 | tr '\n' ' ')
@@ -150,8 +152,8 @@ Idioms that fill MAP.md's pattern roles on Android:
 
 ```bash
 # Bases with two or more subclasses (Template Method, Command, Strategy leads)
-grep -rhoE '(abstract|open|sealed) (class|interface) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | awk '{print $NF}' | sort -u | while read b; do
-  n=$(grep -rlE "(: |extends |implements )[^{]*\b$b\b" "${INC[@]}" . | grep -vE "$SKIP" | grep -v '/src/test' | wc -l); [ "$n" -ge 2 ] && echo "$b subclasses=$n"; done | sort -t= -k2 -rn | head -20
+grep -rnoE '(abstract|open|sealed) (class|interface) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u | while read b; do
+  n=$(grep -rlE "((class|object)( [A-Za-z0-9_]+)?(<[^>]*>)?[^({:=]*(\([^)]*\))?|^[[:space:]]*\))[[:space:]]*:[^{=]*\b$b\b|(extends|implements) [^{]*\b$b\b" "${INC[@]}" . | grep -vE "$SKIP" | grep -v '/src/test' | wc -l); [ "$n" -ge 2 ] && echo "$b subclasses=$n"; done | sort -t= -k2 -rn | head -20
 grep -rlE 'Interceptor\b' "${INC[@]}" . | grep -vE "$SKIP" | head
 grep -rnE '^\s*(internal |private )?object [A-Z]|fun getInstance\(|static \w+ getInstance\(' "${INC[@]}" . | grep -vE "$SKIP" | wc -l
 ```

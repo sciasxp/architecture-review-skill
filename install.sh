@@ -12,6 +12,7 @@ REPO="sciasxp/architecture-review-skill"
 SKILL="architecture-review"
 REF="main"
 MARK=".installed-by-installer"
+LINKMARK=".$SKILL.installer-link"   # beside a --link install: the target we linked to
 
 AGENTS_ALL="claude codex pi opencode gemini hermes"
 
@@ -23,7 +24,7 @@ Usage: install.sh [options]
 
 Options:
   -a, --agent LIST   Comma-separated agents: claude, codex, pi, opencode,
-                     gemini, hermes, agents (shared ~/.agents/skills).
+                     gemini, hermes, agents (~/.agents/skills, same as codex).
                      Default: every agent found on this machine.
       --all          Every agent in the list above except "agents".
   -d, --dir PATH     Also install into PATH/$SKILL (any agent with a skills
@@ -40,13 +41,13 @@ Options:
 
 Skills folders:
   claude    \${CLAUDE_CONFIG_DIR:-~/.claude}/skills
-  codex     \${CODEX_HOME:-~/.codex}/skills
+  codex     ~/.agents/skills (Codex's user folder; found by \${CODEX_HOME:-~/.codex})
   pi        ~/.pi/agent/skills
   opencode  \${XDG_CONFIG_HOME:-~/.config}/opencode/skills
   gemini    ~/.gemini/skills
   hermes    ~/.hermes/skills
-  agents    ~/.agents/skills (read by several agents; never picked automatically,
-            so a tool that reads it and its own folder does not see two copies)
+  agents    ~/.agents/skills (the codex folder, for other agents that read it;
+            never picked automatically)
 EOF
 }
 
@@ -58,7 +59,7 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 agent_dir() {
   case $1 in
     claude)   printf '%s' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills" ;;
-    codex)    printf '%s' "${CODEX_HOME:-$HOME/.codex}/skills" ;;
+    codex)    printf '%s' "$HOME/.agents/skills" ;;
     pi)       printf '%s' "$HOME/.pi/agent/skills" ;;
     opencode) printf '%s' "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills" ;;
     gemini)   printf '%s' "$HOME/.gemini/skills" ;;
@@ -71,6 +72,7 @@ agent_dir() {
 # agent_found NAME: the agent's config folder exists, or its command is on PATH
 agent_found() {
   _d=$(agent_dir "$1")
+  [ "$1" = codex ] && _d=${CODEX_HOME:-$HOME/.codex}/skills
   [ -d "$(dirname "$_d")" ] && return 0
   case $1 in
     pi|claude|codex|opencode|gemini) command -v "$1" >/dev/null 2>&1 ;;
@@ -133,10 +135,19 @@ if [ -z "$SEL" ] && [ -z "$DIRS" ]; then
   [ -n "$SEL" ] || die "no agent found; name one with --agent (see --list) or a folder with --dir"
 fi
 
-# Targets: "label<TAB>skills-folder", one per line.
+# Targets: "label<TAB>skills-folder", one per line; one per folder (codex and
+# agents share theirs).
 TARGETS=""
+SEEN="
+"
 for a in $SEL; do
-  TARGETS="$TARGETS$a	$(agent_dir "$a")
+  d=$(agent_dir "$a")
+  case $SEEN in *"
+$d
+"*) continue ;; esac
+  SEEN="$SEEN$d
+"
+  TARGETS="$TARGETS$a	$d
 "
 done
 OLDIFS=$IFS
@@ -151,8 +162,14 @@ IFS=$OLDIFS
 # Source: a local checkout when run from a file, else a downloaded tarball.
 SRC=""
 TMP=""
-cleanup() { [ -z "$TMP" ] || rm -rf "$TMP"; }
-trap cleanup EXIT INT TERM
+STAGE=""
+cleanup() {
+  [ -z "$STAGE" ] || rm -rf "$STAGE"
+  [ -z "$TMP" ] || rm -rf "$TMP"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if [ -f "$0" ]; then
   here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
@@ -175,10 +192,13 @@ if [ "$UNINSTALL" != 1 ] && [ -z "$SRC" ]; then
   [ -n "$SRC" ] || die "skills/$SKILL/SKILL.md not found in $REPO@$REF"
 fi
 
-# is_ours DEST: this installer created it (marker file, or a link to our checkout)
+# is_ours DEST DIR: this installer created DEST (marker file; or a link to our
+# checkout, or to the target recorded in DIR/$LINKMARK when it linked it)
 is_ours() {
   if [ -L "$1" ]; then
-    [ -n "$SRC" ] && [ "$(readlink "$1")" = "$SRC" ]
+    _t=$(readlink "$1")
+    { [ -n "$SRC" ] && [ "$_t" = "$SRC" ]; } && return 0
+    [ -f "$2/$LINKMARK" ] && [ "$(cat "$2/$LINKMARK")" = "$_t" ]
   else
     [ -f "$1/$MARK" ]
   fi
@@ -191,8 +211,12 @@ do_one() {
   label=$1; dir=$2; dest=$dir/$SKILL
 
   if [ -e "$dest" ] || [ -L "$dest" ]; then
-    if ! is_ours "$dest" && [ "$FORCE" != 1 ]; then
-      warn "$label: $dest exists and was not created by this installer; skipped (use --force to replace it)"
+    if ! is_ours "$dest" "$dir" && [ "$FORCE" != 1 ]; then
+      if [ -L "$dest" ]; then
+        warn "$label: $dest links to $(readlink "$dest"), not a link this installer recorded; skipped (use --force to replace it)"
+      else
+        warn "$label: $dest exists and was not created by this installer; skipped (use --force to replace it)"
+      fi
       FAILED=$((FAILED + 1))
       return
     fi
@@ -204,6 +228,7 @@ do_one() {
   if [ "$UNINSTALL" = 1 ]; then
     if [ "$DRY" = 1 ]; then say "$label: would remove $dest"; return; fi
     rm -rf "$dest"
+    rm -f "$dir/$LINKMARK"
     say "$label: removed $dest"
     DONE=$((DONE + 1))
     return
@@ -213,17 +238,23 @@ do_one() {
   if [ "$DRY" = 1 ]; then say "$label: would install $dest ($how)"; return; fi
 
   mkdir -p "$dir"
-  stage=$dir/.$SKILL.new.$$
-  rm -rf "$stage"
+  STAGE=$dir/.$SKILL.new.$$
+  rm -rf "$STAGE"
   if [ "$LINK" = 1 ]; then
-    ln -s "$SRC" "$stage"
+    ln -s "$SRC" "$STAGE"
   else
-    cp -R "$SRC" "$stage"
-    find "$stage" -name .DS_Store -exec rm -f {} + 2>/dev/null || true
-    printf 'installed from https://github.com/%s\n' "$REPO" > "$stage/$MARK"
+    cp -R "$SRC" "$STAGE"
+    find "$STAGE" -name .DS_Store -exec rm -f {} + 2>/dev/null || true
+    printf 'installed from https://github.com/%s\n' "$REPO" > "$STAGE/$MARK"
   fi
   rm -rf "$dest"
-  mv "$stage" "$dest"
+  mv "$STAGE" "$dest"
+  STAGE=""
+  if [ "$LINK" = 1 ]; then
+    printf '%s\n' "$SRC" > "$dir/$LINKMARK"
+  else
+    rm -f "$dir/$LINKMARK"
+  fi
   say "$label: installed $dest ($how)"
   DONE=$((DONE + 1))
 }
