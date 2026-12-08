@@ -95,6 +95,7 @@ skills/architecture-review/
   profiles/
     apple/          probes, styles, platform lens, Swift fitness templates
     android/        probes, styles, platform lens, Kotlin fitness templates
+  assets/ scripts/ references/   bundled docsite template, checker, component catalogue
   lenses/           stack-neutral lenses (depth, dependencies, domain, change, ...)
   *.md              report, refactor, fitness, vocabulary and fit guides
 ```
