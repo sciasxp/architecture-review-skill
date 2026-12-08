@@ -26,7 +26,7 @@ Prefer the build tool where it already enforces the rule: a module that does not
 
 1. Name the ADR in the test's doc comment; the ADR names the test back.
 2. Write it **before** the refactor. It must go red on the current code, or, in brownfield, be a ratchet whose baseline lists exactly the current violations.
-3. The failure message lists every violation as `path: detail`, so the fix is obvious from test output alone.
+3. The failure message lists every violation as the file path followed by the detail, so the fix is obvious from test output alone.
 4. Each refactor step that removes a violation removes its baseline entry in the same step; the ratchet's second expectation enforces that.
 5. When the baseline is empty, convert the ratchet into a plain rule.
 
