@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck install.sh tests/run.sh
+      - run: shellcheck install.sh tests/run.sh tests/check-pages.sh
 
   probes:
     # GNU and BSD tools differ (grep, sed, wc); the probes must work on both.
@@ -39,15 +39,16 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Build the fitness templates as a test target
+      - name: Build the fitness templates and run their unit tests
         run: |
           P="$RUNNER_TEMP/fitness"
           mkdir -p "$P/Tests/FitnessTests"
-          cp skills/architecture-review/profiles/apple/templates/*.swift "$P/Tests/FitnessTests/"
+          cp skills/architecture-review/profiles/apple/templates/*.swift tests/templates/apple/*.swift "$P/Tests/FitnessTests/"
+          git -C "$P" init -q   # SourceTree finds the repository root by its .git
           printf '%s\n' '// swift-tools-version:6.0' 'import PackageDescription' \
             'let package = Package(name: "Fitness", targets: [.testTarget(name: "FitnessTests", path: "Tests/FitnessTests")])' \
             > "$P/Package.swift"
-          swift build --package-path "$P" --build-tests
+          swift test --package-path "$P" --filter SourceTreeTests
 
   kotlin-templates:
     runs-on: ubuntu-latest
@@ -55,7 +56,7 @@ jobs:
       KOTLIN: "2.5.0"
     steps:
       - uses: actions/checkout@v7
-      - name: Compile the fitness templates against JUnit 4
+      - name: Compile the fitness templates and run their unit tests
         run: |
           cd "$RUNNER_TEMP"
           curl -fsSLo kotlin.zip "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN/kotlin-compiler-$KOTLIN.zip"
@@ -63,4 +64,18 @@ jobs:
           curl -fsSLo junit.jar https://repo1.maven.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar
           curl -fsSLo hamcrest.jar https://repo1.maven.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar
           kotlinc/bin/kotlinc -cp junit.jar:hamcrest.jar -d out \
-            "$GITHUB_WORKSPACE"/skills/architecture-review/profiles/android/templates/*.kt
+            "$GITHUB_WORKSPACE"/skills/architecture-review/profiles/android/templates/*.kt \
+            "$GITHUB_WORKSPACE"/tests/templates/android/*.kt
+          java -cp out:junit.jar:hamcrest.jar:kotlinc/lib/kotlin-stdlib.jar org.junit.runner.JUnitCore fitness.SourceTreeTest
+
+  page-checker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the report checker on the template and on broken pages
+        run: |
+          cd "$RUNNER_TEMP"
+          npm init -y >/dev/null
+          npm i playwright
+          npx playwright install --with-deps chromium
+          bash "$GITHUB_WORKSPACE/tests/check-pages.sh"

@@ -42,7 +42,7 @@ object SourceTree {
 private val importLine = Regex("""^\s*import\s+(?:static\s+)?([\w.`]+)""", RegexOption.MULTILINE)
 private val identifierToken = Regex("""[A-Za-z_][A-Za-z0-9_]*""")
 private val exportedTopLevel = Regex(
-    """^(?:(?:public|open|abstract|sealed|data|enum|annotation|inline|value|const|suspend|final|fun)\s+)*""" +
+    """^(?:(?:public|open|abstract|sealed|data|enum|annotation|inline|value|const|suspend|final|fun|operator|infix|tailrec|external|expect|actual|lateinit)\s+)*""" +
         """(?:class|interface|object|fun|val|var|typealias|record)\b""",
     RegexOption.MULTILINE,
 )

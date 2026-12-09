@@ -4,13 +4,17 @@
 // script's folder. A global install (npm i -g) is not found by Node: install it in a scratch folder.
 // Exit codes: 0 all checks pass, 1 a check failed, 2 usage error or Playwright missing.
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [html, out] = process.argv.slice(2);
 if (!html || !out) {
   console.error('Usage: node verify.mjs <docsite.html> <captures-folder>');
+  process.exit(2);
+}
+if (!existsSync(html)) {
+  console.error(`No such file: ${html}`);
   process.exit(2);
 }
 mkdirSync(out, { recursive: true });
@@ -39,7 +43,9 @@ async function check(name, opts, act) {
   page.on('pageerror', (e) => problems.push('error: ' + e));
   page.on('request', (r) => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) problems.push('external: ' + r.url()); });
   await page.goto(url);
-  if (act) await act(page);
+  if (act) {
+    try { await act(page); } catch (e) { problems.push(String(e.message || e).split('\n')[0]); }
+  }
   const { scrollW, clientW, overflow } = await page.evaluate(() => {
     const w = document.documentElement.clientWidth;
     return {
@@ -60,7 +66,10 @@ async function check(name, opts, act) {
 
 await check('light', { viewport: { width: 1200, height: 900 }, colorScheme: 'light' });
 await check('dark', { viewport: { width: 1200, height: 900 }, colorScheme: 'dark' });
-await check('theme-toggled', { viewport: { width: 1200, height: 900 }, colorScheme: 'light' }, (p) => p.click('#theme'));
+await check('theme-toggled', { viewport: { width: 1200, height: 900 }, colorScheme: 'light' }, async (p) => {
+  if (!(await p.$('#theme'))) throw new Error('no #theme toggle');
+  await p.click('#theme');
+});
 await check('width-375', { viewport: { width: 375, height: 800 }, colorScheme: 'light' });
 await check('no-js', { viewport: { width: 1200, height: 900 }, javaScriptEnabled: false });
 
