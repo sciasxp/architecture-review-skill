@@ -18,20 +18,20 @@ Everything that depends on the stack (probes, styles, platform lens, fitness tem
 
 | Mode | Use when the user wants | Does | Follow |
 |---|---|---|---|
-| `review` (default) | to improve the architecture | steps 0–7 below: candidates, grilling, refactor, lock-in | this file |
+| `review` (default) | to improve the architecture | steps 1–8 below: candidates, grilling, refactor, lock-in | this file |
 | `map` | to see the architecture as it is today ("map", "draw", "diagram the current architecture", "desenhar a arquitetura atual") | read-only: an annotated diagram with attention points, solutions already applied, styles and refactor opportunities | [MAP.md](MAP.md) |
 
-If the request does not say, run `review`. A `map` opportunity the user picks continues in `review` at step 3, for that one seed.
+If the request does not say, run `review`. A `map` opportunity the user picks continues in `review` at step 4, for that one seed.
 
 ## Process (`review` mode)
 
-### 0. Detect the profile and read the project's own rules
+### 1. Detect the profile and read the project's own rules
 
 Detect the profile(s) per [PROFILES.md](PROFILES.md) and read each active `PROFILE.md`; every probe below runs with its **source set** block in front.
 
 Read `CLAUDE.md` / `AGENTS.md`, the domain glossary (`GLOSSARY.md` or `CONTEXT.md`), and ADRs (`docs/adr/` or similar). Note the build/test commands, the module manifest and generator (the profile's *Project rules*) and the branch/commit conventions: the refactor step obeys them. ADRs record decisions this review does not re-litigate unless the friction is real enough to reopen one, and then it says so explicitly.
 
-### 1. Scope
+### 2. Scope
 
 **Scope before you scan: YAGNI.** Deepening pays off in future changes, so weight the code that changes.
 
@@ -48,7 +48,7 @@ Then name the 2–3 **quality attributes** that matter most for this app, inferr
 
 Done when: the profile line is stated, and a scoped set of paths and 2–3 written scenarios exist.
 
-### 2. Fit: identify what is already there
+### 3. Fit: identify what is already there
 
 Brownfield first. Before proposing anything, identify the architectural style(s) in use and the project's scale, following [ARCHITECTURE-FIT.md](ARCHITECTURE-FIT.md). The output is a **fit verdict**:
 
@@ -58,7 +58,7 @@ Brownfield first. Before proposing anything, identify the architectural style(s)
 
 Done when: every top-level source area is assigned a style (or "mixed: X + Y"), the scale tier is stated with its numbers, and the verdict names its evidence.
 
-### 3. Explore through the lenses
+### 4. Explore through the lenses
 
 Spawn a sub-agent to walk the scoped area (one per area when the scope is wide). Hand it VOCABULARY.md, the fit verdict, the scenarios, every file in [lenses/](lenses/), and the active profile's `PROFILE.md` (its *Source set* and *Lens hooks*) and `platform.md`:
 
@@ -79,13 +79,13 @@ The sub-agent also returns **side findings**: bugs and risks met while reading (
 
 Done when: every lens was applied to the scoped area and each returned zero or more candidates with all fields filled, plus its side findings. Drop candidates whose scale fit is "no": record them in the report's "Considered, not worth it at this size" list so they are not re-suggested.
 
-### 4. Report
+### 5. Report
 
 Sub-agents can be wrong: before rendering, verify by reading the code the claims behind the top recommendation and every side finding. A claim still unverified is marked "unverified" in the report.
 
 Render the candidates as an offline HTML report in the bundled docsite layout following [REPORT.md](REPORT.md), verify it with the bundled checker, open it, and give the user its absolute path. Do NOT propose interfaces yet. Ask: "Which of these would you like to explore?"
 
-### 5. Grill the chosen candidate
+### 6. Grill the chosen candidate
 
 Load the `grilling` skill if installed (otherwise interview the user one question at a time) and walk the decision tree: constraints, dependencies, the shape of the deepened module, which seam, which adapters sit behind it (prod + test is the usual pair), which tests survive, how the change migrates incrementally, and which **fitness function** will hold the decision.
 
@@ -98,11 +98,11 @@ Keep the domain model current as decisions crystallize (load `domain-modeling` i
 
 Done when: a written **migration plan** exists: ordered steps, each small enough to keep the build green, plus the fitness rule(s) and the ADR title. Show it and wait for the user's approval.
 
-### 6. Refactor
+### 7. Refactor
 
 Execute the approved plan following [REFACTOR.md](REFACTOR.md): fitness function first, then expand → migrate → contract, green build and tests after every step, a checkpoint after every step.
 
-### 7. Lock in
+### 8. Lock in
 
 Done when all hold, verified by command output, not assumed:
 

@@ -1,6 +1,6 @@
 # Profiles
 
-The process (SKILL.md, MAP.md), the lenses and the vocabulary hold for any stack. Everything that depends on the language, the build system or the platform lives in a **profile**: one folder under `profiles/` per stack. A run detects its profile(s) before step 1 and reads only those.
+The process (SKILL.md, MAP.md), the lenses and the vocabulary hold for any stack. Everything that depends on the language, the build system or the platform lives in a **profile**: one folder under `profiles/` per stack. A run detects its profile(s) in step 1 and reads only those.
 
 ## Registry
 
@@ -50,10 +50,10 @@ A `PROFILE.md` carries these sections, under these headings, so every step knows
 |---|---|---|
 | `## Detect` | marker files, variants (e.g. KMP), what is out of scope | this file |
 | `## Source set` | one bash block defining `EXT`, `INC`, `SKIP`, `PATHSPEC`, `TESTX` (below) | every probe |
-| `## Project rules` | where build/test commands live, the project generator, the module manifest and how to read its graph | SKILL.md step 0, REFACTOR.md |
+| `## Project rules` | where build/test commands live, the project generator, the module manifest and how to read its graph | SKILL.md step 1, REFACTOR.md |
 | `## Styles` | the style probe and the table: style, recognised by, friction when outgrown, family | ARCHITECTURE-FIT.md |
 | `## Sizing` | per tier: the architecture that fits and the seams that earn their place, plus tier modifiers | ARCHITECTURE-FIT.md |
-| `## Lens hooks` | per lens: stack-specific signals and probes. The platform lens is a separate `platform.md` in the profile folder | SKILL.md step 3, MAP.md |
+| `## Lens hooks` | per lens: stack-specific signals and probes. The platform lens is a separate `platform.md` in the profile folder | SKILL.md step 4, MAP.md |
 | `## Applied solutions` | extra rows for MAP.md's solutions catalogue | MAP.md |
 | `## Fitness` | templates in `templates/`, where they go, how they run, their limits | FITNESS.md |
 | `## Refactor guards` | what breaks silently on this stack when code moves | REFACTOR.md |

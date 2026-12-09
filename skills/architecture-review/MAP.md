@@ -8,7 +8,7 @@ Same vocabulary as the review ([VOCABULARY.md](VOCABULARY.md)): **module**, **se
 
 ### 1. Ground
 
-Review steps 0–2, unchanged: the project's own rules and ADRs, scope (the whole app by default; a named area if the user gave one), 2–3 quality-attribute scenarios (they set the severity of attention points), and the fit per [ARCHITECTURE-FIT.md](ARCHITECTURE-FIT.md): style and consistency per top-level area, scale tier with its numbers. Skip the hot-spot ranking unless the scope is too wide to draw; then use it to choose the areas that get a zoom.
+Review steps 1–3, unchanged: the project's own rules and ADRs, scope (the whole app by default; a named area if the user gave one), 2–3 quality-attribute scenarios (they set the severity of attention points), and the fit per [ARCHITECTURE-FIT.md](ARCHITECTURE-FIT.md): style and consistency per top-level area, scale tier with its numbers. Skip the hot-spot ranking unless the scope is too wide to draw; then use it to choose the areas that get a zoom.
 
 Done when: every top-level area has a style and consistency label, and the tier is stated.
 
@@ -42,7 +42,7 @@ Done when: every annotation has `file:line` evidence and a kind, and every `R` l
 
 Three readings that turn the snapshot into a situation. Same rule as the pins: every number comes from a command, kept in the scratchpad with its output.
 
-- **Hot spots**: per area, file changes in the scope's window (the churn count of review step 1: one changed file in one commit counts once; tests excluded; label it as file changes, not commits) and the **test ratio**, test LOC over main LOC (tests mapped to the area by module or package path). Mark the three areas with most file changes as *hot*. A pin belongs to an area only when its evidence file sits there.
+- **Hot spots**: per area, file changes in the scope's window (the churn count of review step 2: one changed file in one commit counts once; tests excluded; label it as file changes, not commits) and the **test ratio**, test LOC over main LOC (tests mapped to the area by module or package path). Mark the three areas with most file changes as *hot*. A pin belongs to an area only when its evidence file sits there.
 - **Migrations**: one row per migration in progress. Take the pairs from the profile's *Migrations* table that the probe finds on both sides, plus any migration the project's own rules declare ("Room in the future, ORMLite today"). For each, count files on the old and the new side at the last commit and at four earlier snapshots spread over the window:
 
   ```bash
@@ -65,11 +65,11 @@ Done when: every card's roles have `file:line` read in the code, and every patte
 
 ### 4. Verify
 
-Same rule as review step 4: read the code behind every `A` marked `high`, every `S`, and the top three `R`. A claim still unverified carries `<span class="pill gap">unverified</span>` in its table row; an `S` cannot be unverified (an unverified solution is dropped).
+Same rule as review step 5: read the code behind every `A` marked `high`, every `S`, and the top three `R`. A claim still unverified carries `<span class="pill gap">unverified</span>` in its table row; an `S` cannot be unverified (an unverified solution is dropped).
 
 ### 5. Render and hand off
 
-Render per [Page map](#page-map), verify with the checker (`scripts/verify.mjs`), open it, give the absolute path. The checker needs the `playwright` package and its Chromium: when they are missing, `npm i playwright && npx playwright install chromium` in a scratch folder and run the checker from there. Look at each figure's light and dark capture before handing it over: pin labels and box text overflow is the usual defect. Then ask: "Which opportunity would you like to take to review?" On a pick, continue the review at step 3 for that seed alone (no rescan of the area), then step 5 onward.
+Render per [Page map](#page-map), verify with the checker (`scripts/verify.mjs`), open it, give the absolute path. The checker needs the `playwright` package and its Chromium: when they are missing, `npm i playwright && npx playwright install chromium` in a scratch folder and run the checker from there. Look at each figure's light and dark capture before handing it over: pin labels and box text overflow is the usual defect. Then ask: "Which opportunity would you like to take to review?" On a pick, continue the review at step 4 for that seed alone (no rescan of the area), then step 6 onward.
 
 ## Annotation catalogue
 
@@ -84,7 +84,7 @@ Each row is a solution from the references that the project may already use; the
 | **Dependency rule held by the build** | [lenses/dependencies.md](lenses/dependencies.md), the profile's `platform.md` | module manifest graph, framework imports of the core | the core module declares no UI or persistence dependency and imports none |
 | **Fitness function / ratchet** | [FITNESS.md](FITNESS.md) | a fitness folder, the profile's `SourceTree` reader, Konsist/ArchUnit rules | the tests exist, are named in an ADR and run (not skipped) |
 | **Dependencies injected, not reached** | [lenses/dependencies.md](lenses/dependencies.md) | environment, DI-graph and constructor injection against singleton reads in rules | rules receive what they use |
-| **Settled decision** | step 0 ADRs | `docs/adr/` entries | the ADR is still true in the code; draw its ID on the area it governs |
+| **Settled decision** | step 1 ADRs | `docs/adr/` entries | the ADR is still true in the code; draw its ID on the area it governs |
 
 ### Design patterns
 
