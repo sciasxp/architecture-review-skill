@@ -53,6 +53,7 @@ out=$(probe apple "$SK/profiles/apple/PROFILE.md" "Protocols with exactly one co
 has   "one conformer: FooService (property and generic uses ignored)" "$out" '^FooService conformers= *1$'
 lacks "one conformer: Clock has two (struct + extension)"           "$out" '^Clock '
 lacks "one conformer: Pods skipped"                                   "$out" 'PodsOnly|Pods/'
+lacks "one conformer: two conformers in one file"                    "$out" '^Theme '
 has   "imports per folder: spaced folder"                             "$out" '^\./My App: .*SwiftUI'
 
 out=$(probe apple "$SK/profiles/apple/PROFILE.md" "xargs -0 cat | wc -l")
@@ -62,6 +63,7 @@ has   "LOC: vendored code not counted" "$(head -1 <<<"$out")" "^ *$((want))$"
 out=$(probe apple "$SK/profiles/apple/PROFILE.md" "two or more conformers")
 has   "patterns: Clock has two conformers"      "$out" '^Clock conformers= *2$'
 lacks "patterns: FooService not inflated by Pods" "$out" '^FooService '
+has   "patterns: two conformers in one file count twice" "$out" '^Theme conformers= *2$'
 
 out=$(probe apple "$SK/SKILL.md" 'git log --since=')
 has   "hot spots: app file ranked"  "$out" 'LiveFoo\.swift'
@@ -77,7 +79,7 @@ mig=$(block "$SK/MAP.md" "git rev-list -1 --before" | sed -e 's/<dates>/2100-01-
 vars=$(block "$SK/profiles/apple/PROFILE.md" "SKIP=")
 out=$(cd "$W/repo" && bash -c "$vars
 $mig" 2>&1)
-has   "migrations: counts without vendored or test files" "$out" '^2100-01-01 old= *2 new= *2$'
+has   "migrations: counts without vendored or test files" "$out" '^2100-01-01 old= *3 new= *2$'
 
 echo "== android"
 out=$(probe android "$SK/profiles/android/PROFILE.md" "Interfaces with exactly one implementation")
@@ -85,9 +87,10 @@ has   "one impl: FooRepository"                           "$out" '^FooRepository
 has   "one impl: BarRepository (multi-line constructor)"  "$out" '^BarRepository implementations= *1$'
 lacks "one impl: Engine has three (Kotlin + Java)"        "$out" '^Engine '
 lacks "one impl: generated code skipped"                  "$out" 'Generated_Injector'
+lacks "one impl: two implementations in one file"        "$out" '^Codec '
 
 out=$(probe android "$SK/profiles/android/PROFILE.md" "Bases with two or more subclasses")
-has   "patterns: Shape has two subclasses" "$out" '^Shape subclasses= *2$'
+has   "patterns: Shape has two subclasses in one file" "$out" '^Shape subclasses= *2$'
 
 echo "== install.sh"
 H="$W/home"; mkdir -p "$H/.claude"

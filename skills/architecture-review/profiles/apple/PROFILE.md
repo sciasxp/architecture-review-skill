@@ -76,7 +76,7 @@ The platform lens is [platform.md](platform.md).
 # Protocols with exactly one conformer (hypothetical seams); a conformer that is a test fake makes it real.
 # A conformer is a type or extension declaring P after its name; a property typed P does not count.
 grep -rnoE 'protocol [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u | while read p; do
-  n=$(grep -rlE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$p\b" "${INC[@]}" . | grep -vE "$SKIP" | wc -l); [ "$n" -le 1 ] && echo "$p conformers=$n"; done
+  n=$(grep -rnE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$p\b" "${INC[@]}" . | cut -d: -f1 | grep -vE "$SKIP" | wc -l); [ "$n" -le 1 ] && echo "$p conformers=$n"; done
 # Framework imports per top-level folder
 find . -maxdepth 2 -type d -not -path '*/.*' -print0 | while IFS= read -r -d '' d; do
   printf '%s/\n' "$d" | grep -qE "$SKIP" && continue
@@ -147,8 +147,8 @@ Idioms that fill MAP.md's pattern roles on Apple platforms:
 - Framework roles that do not count alone: `UIViewControllerRepresentable` (a framework adapter), delegate protocols the SDK defines, `URLSession` configuration builders.
 
 ```bash
-# Protocols with two or more conformers and classes with two or more subclasses (Strategy, Template Method leads)
+# Protocols with two or more conformers and classes with two or more subclasses (Strategy, Template Method leads); counts declarations, not files
 grep -rnoE '(protocol|class) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u | while read b; do
-  n=$(grep -rlE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$b\b" "${INC[@]}" . | grep -vE "$SKIP" | wc -l); [ "$n" -ge 2 ] && echo "$b conformers=$n"; done | sort -t '=' -k2 -rn | head -20
+  n=$(grep -rnE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$b\b" "${INC[@]}" . | cut -d: -f1 | grep -vE "$SKIP" | wc -l); [ "$n" -ge 2 ] && echo "$b conformers=$n"; done | sort -t '=' -k2 -rn | head -20
 grep -rnE 'static (let|var) shared\b' "${INC[@]}" . | grep -vE "$SKIP" | wc -l
 ```
