@@ -2,6 +2,8 @@
 # Runs the skill's shell probes, taken verbatim from the markdown, on tests/fixture,
 # then smoke-tests install.sh in a throwaway HOME. Exit 1 on any failure.
 set -uo pipefail
+# The user's git config (signing, hooks, log formats) must not change the fixture or the probe output.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SK="$ROOT/skills/architecture-review"
@@ -48,13 +50,23 @@ cp -R "$ROOT/tests/fixture" "$W/repo"
   done
 ) || { echo "could not build the fixture repo" >&2; exit 1; }
 
+echo "== detect"
+out=$(probe apple "$SK/PROFILES.md" "uniq -c | sort -rn | head -8")
+want=$(cd "$W/repo" && git ls-files -- '*.swift' | grep -vcE '^(Pods|\.build)/')
+has   "extension count: vendored files not counted" "$out" "^ *$want swift$"
+
 echo "== apple"
 out=$(probe apple "$SK/profiles/apple/PROFILE.md" "Protocols with exactly one conformer")
 has   "one conformer: FooService (property and generic uses ignored)" "$out" '^FooService conformers= *1$'
 lacks "one conformer: Clock has two (struct + extension)"           "$out" '^Clock '
-lacks "one conformer: Pods skipped"                                   "$out" 'PodsOnly|Pods/'
+lacks "one conformer: Pods skipped"                                   "$out" 'PodsOnly|^\./Pods'
 lacks "one conformer: two conformers in one file"                    "$out" '^Theme '
 has   "imports per folder: spaced folder"                             "$out" '^\./My App: .*SwiftUI'
+has   "singletons: SKIP reads the path, not the code"                 "$out" '^\./Sources/App/Paths\.swift:'
+
+out=$(probe apple "$SK/profiles/apple/platform.md" "'@MainActor'")
+has   "main actor: a Review folder is not a view"  "$out" 'ReviewStore\.swift'
+lacks "main actor: view files dropped"             "$out" 'HomeView\.swift'
 
 out=$(probe apple "$SK/profiles/apple/PROFILE.md" "xargs -0 cat | wc -l")
 want=$(cd "$W/repo" && git ls-files -- '*.swift' | grep -vE '^(Pods|\.build)/' | tr '\n' '\0' | xargs -0 cat | wc -l)
@@ -91,6 +103,9 @@ lacks "one impl: two implementations in one file"        "$out" '^Codec '
 
 out=$(probe android "$SK/profiles/android/PROFILE.md" "Bases with two or more subclasses")
 has   "patterns: Shape has two subclasses in one file" "$out" '^Shape subclasses= *2$'
+
+out=$(probe android "$SK/profiles/android/platform.md" "GlobalScope|runBlocking")
+has   "global scope: SKIP reads the path, not the code" "$out" 'Sync\.kt:'
 
 echo "== install.sh"
 H="$W/home"; mkdir -p "$H/.claude"

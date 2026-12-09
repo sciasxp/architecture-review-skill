@@ -1,0 +1,1 @@
+@MainActor struct ReviewStore {}

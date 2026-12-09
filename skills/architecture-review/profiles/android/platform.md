@@ -17,11 +17,11 @@ What generic architecture advice misses on Android. Read every candidate through
 ## Probes
 
 ```bash
-grep -rnE 'GlobalScope|runBlocking|Dispatchers\.(IO|Default)' "${INC[@]}" . | grep -vE "$SKIP" | grep -vE 'src/(test|androidTest)/' | head -30
-grep -rnE 'Room\.(databaseBuilder|inMemoryDatabaseBuilder)\(|SQLiteOpenHelper|preferencesDataStore\(|getSharedPreferences\(' "${INC[@]}" . | grep -vE "$SKIP"
-grep -rnE 'AndroidViewModel|context: Context|: Context\b' "${INC[@]}" . | grep -vE "$SKIP" | grep -viE 'activity|fragment|application|composable' | head -20
-grep -rnE '^\s*api\(|explicitApi' --include='build.gradle*' . | grep -vE "$SKIP"
-grep -rnE 'SavedStateHandle|rememberSaveable' "${INC[@]}" . | grep -vE "$SKIP" | awk -F: '{print $1}' | sort -u | head
+grep -rnE 'GlobalScope|runBlocking|Dispatchers\.(IO|Default)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | grep -vE 'src/(test|androidTest)/' | head -30
+grep -rnE 'Room\.(databaseBuilder|inMemoryDatabaseBuilder)\(|SQLiteOpenHelper|preferencesDataStore\(|getSharedPreferences\(' "${INC[@]}" . | grep -vE "^[^:]*$SKIP"
+grep -rnE 'AndroidViewModel|context: Context|: Context\b' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | grep -viE 'activity|fragment|application|composable' | head -20
+grep -rnE '^\s*api\(|explicitApi' --include='build.gradle*' . | grep -vE "^[^:]*$SKIP"
+grep -rnE 'SavedStateHandle|rememberSaveable' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | awk -F: '{print $1}' | sort -u | head
 ```
 
 ## Scale caveat

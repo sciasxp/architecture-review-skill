@@ -15,7 +15,7 @@ Finds where the code's model and language drift from the domain, and where forei
 The profile's *Lens hooks* for domain show where persistence and DTO types reach. Then list type names and compare them against the glossary by eye:
 
 ```bash
-grep -rnoE '(struct|class|enum|actor|protocol|interface|object|record) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u
+grep -rnoE '(struct|class|enum|actor|protocol|interface|object|record) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | awk '{print $NF}' | sort -u
 ```
 
 ## Scale caveat

@@ -30,11 +30,11 @@ Restart your agent and ask for the skill by name. In Claude Code:
 
 | Profile | Detected by | Covers |
 |---|---|---|
-| `apple` | `*.xcodeproj`, `Package.swift`, `project.yml` | Swift on iOS, iPadOS, macOS, watchOS, visionOS |
+| `apple` | `*.xcodeproj`, `*.xcworkspace`, `Package.swift`, `project.yml`, `Project.swift` | Swift on iOS, iPadOS, macOS, watchOS, visionOS |
 | `android` | `settings.gradle(.kts)` + an Android plugin | Kotlin and Java, Compose and Views, Gradle modules, KMP |
 | `generic` | anything else | any repo, with the stack-neutral lenses |
 
-To add a stack, add a folder under `skills/architecture-review/profiles/`. The contract is in [PROFILES.md](skills/architecture-review/PROFILES.md).
+To add a stack, add a folder under `skills/architecture-review/profiles/`. The contract is in [PROFILES.md](skills/architecture-review/PROFILES.md). Add cases for its probes to `tests/fixture/` and `tests/run.sh`, which CI runs on Linux and macOS.
 
 ## Install
 

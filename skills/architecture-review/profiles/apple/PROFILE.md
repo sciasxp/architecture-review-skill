@@ -75,18 +75,18 @@ The platform lens is [platform.md](platform.md).
 ```bash
 # Protocols with exactly one conformer (hypothetical seams); a conformer that is a test fake makes it real.
 # A conformer is a type or extension declaring P after its name; a property typed P does not count.
-grep -rnoE 'protocol [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u | while read p; do
+grep -rnoE 'protocol [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | awk '{print $NF}' | sort -u | while read p; do
   n=$(grep -rnE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$p\b" "${INC[@]}" . | cut -d: -f1 | grep -vE "$SKIP" | wc -l); [ "$n" -le 1 ] && echo "$p conformers=$n"; done
 # Framework imports per top-level folder
 find . -maxdepth 2 -type d -not -path '*/.*' -print0 | while IFS= read -r -d '' d; do
   printf '%s/\n' "$d" | grep -qE "$SKIP" && continue
   imp=$(grep -rhE '^\s*(@[A-Za-z]+ +)*import ' "${INC[@]}" "$d" 2>/dev/null | awk '{print $NF}' | sort | uniq -c | sort -rn | head -6 | tr '\n' ' ')
   [ -n "$imp" ] && echo "$d: $imp"; done
-grep -rnE '\.shared\b|UserDefaults\.standard|URLSession\.shared' "${INC[@]}" . | grep -vE "$SKIP" | head -40
+grep -rnE '\.shared\b|UserDefaults\.standard|URLSession\.shared' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | head -40
 # Where persistence types reach
 grep -rlE '@Model\b|NSManagedObject|ModelContext|NSManagedObjectContext' "${INC[@]}" . | grep -vE "$SKIP"
 # Files that write models (insert/delete/save); read hits to confirm the owner
-grep -rnE '\.(insert|delete)\(|\.save\(\)' "${INC[@]}" . | grep -vE "$SKIP" | awk -F: '{print $1}' | sort | uniq -c | sort -rn
+grep -rnE '\.(insert|delete)\(|\.save\(\)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | awk -F: '{print $1}' | sort | uniq -c | sort -rn
 ```
 
 Scale caveats: in a small SwiftUI-native app, views importing SwiftData is the architecture, and `@Model` types are the model; flag them only where real rules exist and a test or second consumer is blocked.
@@ -148,7 +148,7 @@ Idioms that fill MAP.md's pattern roles on Apple platforms:
 
 ```bash
 # Protocols with two or more conformers and classes with two or more subclasses (Strategy, Template Method leads); counts declarations, not files
-grep -rnoE '(protocol|class) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u | while read b; do
+grep -rnoE '(protocol|class) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | awk '{print $NF}' | sort -u | while read b; do
   n=$(grep -rnE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$b\b" "${INC[@]}" . | cut -d: -f1 | grep -vE "$SKIP" | wc -l); [ "$n" -ge 2 ] && echo "$b conformers=$n"; done | sort -t '=' -k2 -rn | head -20
-grep -rnE 'static (let|var) shared\b' "${INC[@]}" . | grep -vE "$SKIP" | wc -l
+grep -rnE 'static (let|var) shared\b' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | wc -l
 ```

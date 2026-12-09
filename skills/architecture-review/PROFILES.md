@@ -18,7 +18,7 @@ find . -maxdepth 4 \( -name .git -o -name node_modules -o -name build -o -name .
   \( -name '*.xcodeproj' -o -name '*.xcworkspace' -o -name Package.swift -o -name project.yml -o -name Project.swift \
      -o -name 'settings.gradle*' -o -name 'build.gradle*' -o -name AndroidManifest.xml \
      -o -name pubspec.yaml -o -name package.json -o -name pyproject.toml -o -name go.mod -o -name Cargo.toml \) -print
-git ls-files | sed -n 's/.*\.\([A-Za-z0-9]*\)$/\1/p' | sort | uniq -c | sort -rn | head -8
+git ls-files | grep -vE '(^|/)(vendor|third_party|node_modules|Pods|Carthage|build|\.build|DerivedData|\.gradle)/' | sed -n 's/.*\.\([A-Za-z0-9]*\)$/\1/p' | sort | uniq -c | sort -rn | head -8
 grep -rlE 'com\.android\.(application|library)|kotlin\("multiplatform"\)|org\.jetbrains\.kotlin\.multiplatform' --include='build.gradle*' . 2>/dev/null | head
 ```
 
@@ -73,7 +73,7 @@ PATHSPEC=('*.swift')                         # git pathspecs for history probes
 TESTX=(':(exclude)*Tests*')                  # git pathspecs that drop test code
 ```
 
-Generic probes then read `grep -rnE '<pattern>' "${INC[@]}" . | grep -vE "$SKIP"` and `git log … -- "${PATHSPEC[@]}" "${TESTX[@]}"`.
+Generic probes then read `grep -rnE '<pattern>' "${INC[@]}" . | grep -vE "^[^:]*$SKIP"` and `git log … -- "${PATHSPEC[@]}" "${TESTX[@]}"`. The `^[^:]*` keeps `SKIP` on the path of a `file:line:text` hit, never on the code itself.
 
 ## Adding a profile
 
