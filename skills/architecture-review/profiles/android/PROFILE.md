@@ -153,7 +153,7 @@ Idioms that fill MAP.md's pattern roles on Android:
 ```bash
 # Bases with two or more subclasses (Template Method, Command, Strategy leads)
 grep -rnoE '(abstract|open|sealed) (class|interface) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u | while read b; do
-  n=$(grep -rlE "(\b(class|object)( [A-Za-z0-9_]+)?(<[^>]*>)?[^({:=]*(\([^)]*\))?|^[[:space:]]*\))[[:space:]]*:[^{=]*\b$b\b|(extends|implements) [^{]*\b$b\b" "${INC[@]}" . | grep -vE "$SKIP" | grep -v '/src/test' | wc -l); [ "$n" -ge 2 ] && echo "$b subclasses=$n"; done | sort -t= -k2 -rn | head -20
+  n=$(grep -rlE "(\b(class|object)( [A-Za-z0-9_]+)?(<[^>]*>)?[^({:=]*(\([^)]*\))?|^[[:space:]]*\))[[:space:]]*:[^{=]*\b$b\b|(extends|implements) [^{]*\b$b\b" "${INC[@]}" . | grep -vE "$SKIP" | grep -v '/src/test' | wc -l); [ "$n" -ge 2 ] && echo "$b subclasses=$n"; done | sort -t '=' -k2 -rn | head -20
 grep -rlE 'Interceptor\b' "${INC[@]}" . | grep -vE "$SKIP" | head
 grep -rnE '^\s*(internal |private )?object [A-Z]|fun getInstance\(|static \w+ getInstance\(' "${INC[@]}" . | grep -vE "$SKIP" | wc -l
 ```

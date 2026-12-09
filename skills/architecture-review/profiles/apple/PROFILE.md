@@ -149,6 +149,6 @@ Idioms that fill MAP.md's pattern roles on Apple platforms:
 ```bash
 # Protocols with two or more conformers and classes with two or more subclasses (Strategy, Template Method leads)
 grep -rnoE '(protocol|class) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "$SKIP" | awk '{print $NF}' | sort -u | while read b; do
-  n=$(grep -rlE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$b\b" "${INC[@]}" . | grep -vE "$SKIP" | wc -l); [ "$n" -ge 2 ] && echo "$b conformers=$n"; done | sort -t= -k2 -rn | head -20
+  n=$(grep -rlE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$b\b" "${INC[@]}" . | grep -vE "$SKIP" | wc -l); [ "$n" -ge 2 ] && echo "$b conformers=$n"; done | sort -t '=' -k2 -rn | head -20
 grep -rnE 'static (let|var) shared\b' "${INC[@]}" . | grep -vE "$SKIP" | wc -l
 ```
