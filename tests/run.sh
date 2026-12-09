@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Runs the skill's shell probes, taken verbatim from the markdown, on tests/fixture,
+# then smoke-tests install.sh in a throwaway HOME. Exit 1 on any failure.
+set -uo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SK="$ROOT/skills/architecture-review"
+W=$(mktemp -d)
+trap 'rm -rf "$W"' EXIT
+fail=0
+
+ok()  { printf 'ok   %s\n' "$1"; }
+bad() { printf 'FAIL %s\n' "$1"; fail=1; }
+
+# block FILE TEXT: print the fenced bash block of FILE that contains TEXT
+block() {
+  awk -v t="$2" '
+    /^ *```bash/ { b = ""; on = 1; next }
+    on && /^ *```/ { if (index(b, t)) { printf "%s", b; found = 1; exit } on = 0; next }
+    on { b = b $0 "\n" }
+    END { exit !found }' "$1" || { echo "no bash block with '$2' in $1" >&2; return 1; }
+}
+
+# probe PROFILE FILE TEXT: run that block in the fixture repo with the profile's variables
+probe() {
+  local vars code
+  vars=$(block "$SK/profiles/$1/PROFILE.md" "SKIP=") || return 1
+  code=$(block "$2" "$3") || return 1
+  (cd "$W/repo" && bash -c "$vars
+$code" 2>&1)
+}
+
+# has / lacks NAME OUTPUT ERE
+has()   { if grep -qE "$3" <<<"$2"; then ok "$1"; else bad "$1: no line matches /$3/"; printf '%s\n' "$2" | sed 's/^/     | /'; fi; }
+lacks() { if grep -qE "$3" <<<"$2"; then bad "$1: a line matches /$3/"; printf '%s\n' "$2" | sed 's/^/     | /'; else ok "$1"; fi; }
+
+# --- fixture repo: three commits; vendored and test files change alongside the app
+cp -R "$ROOT/tests/fixture" "$W/repo"
+(
+  cd "$W/repo" || exit 1
+  export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+  git init -q && git add -f -A . && git commit -qm init
+  for i in 1 2; do
+    for f in Sources/App/LiveFoo.swift Sources/App/FooService.swift Pods/Lib/P.swift Tests/AppTests/LiveFooTests.swift; do
+      echo "// change $i" >> "$f"
+    done
+    git add -f -A . && git commit -qm "change $i"
+  done
+) || { echo "could not build the fixture repo" >&2; exit 1; }
+
+echo "== apple"
+out=$(probe apple "$SK/profiles/apple/PROFILE.md" "Protocols with exactly one conformer")
+has   "one conformer: FooService (property and generic uses ignored)" "$out" '^FooService conformers= *1$'
+lacks "one conformer: Clock has two (struct + extension)"           "$out" '^Clock '
+lacks "one conformer: Pods skipped"                                   "$out" 'PodsOnly|Pods/'
+has   "imports per folder: spaced folder"                             "$out" '^\./My App: .*SwiftUI'
+
+out=$(probe apple "$SK/profiles/apple/PROFILE.md" "xargs -0 cat | wc -l")
+want=$(cd "$W/repo" && git ls-files -- '*.swift' | grep -vE '^(Pods|\.build)/' | tr '\n' '\0' | xargs -0 cat | wc -l)
+has   "LOC: vendored code not counted" "$(head -1 <<<"$out")" "^ *$((want))$"
+
+out=$(probe apple "$SK/profiles/apple/PROFILE.md" "two or more conformers")
+has   "patterns: Clock has two conformers"      "$out" '^Clock conformers= *2$'
+lacks "patterns: FooService not inflated by Pods" "$out" '^FooService '
+
+out=$(probe apple "$SK/SKILL.md" 'git log --since=')
+has   "hot spots: app file ranked"  "$out" 'LiveFoo\.swift'
+lacks "hot spots: no vendored file" "$out" 'Pods/'
+lacks "hot spots: no test file"     "$out" 'Tests/'
+
+out=$(probe apple "$SK/lenses/change.md" "co-change pairs")
+has   "co-change: app pair found"      "$out" '3 Sources/App/FooService\.swift \| Sources/App/LiveFoo\.swift'
+lacks "co-change: no vendored file"    "$out" 'Pods/'
+lacks "co-change: no test file"        "$out" 'Tests/'
+
+mig=$(block "$SK/MAP.md" "git rev-list -1 --before" | sed -e 's/<dates>/2100-01-01/' -e 's/<old>/protocol /g' -e 's/<new>/final class/g')
+vars=$(block "$SK/profiles/apple/PROFILE.md" "SKIP=")
+out=$(cd "$W/repo" && bash -c "$vars
+$mig" 2>&1)
+has   "migrations: counts without vendored or test files" "$out" '^2100-01-01 old= *2 new= *2$'
+
+echo "== android"
+out=$(probe android "$SK/profiles/android/PROFILE.md" "Interfaces with exactly one implementation")
+has   "one impl: FooRepository"                           "$out" '^FooRepository implementations= *1$'
+has   "one impl: BarRepository (multi-line constructor)"  "$out" '^BarRepository implementations= *1$'
+lacks "one impl: Engine has three (Kotlin + Java)"        "$out" '^Engine '
+lacks "one impl: generated code skipped"                  "$out" 'Generated_Injector'
+
+out=$(probe android "$SK/profiles/android/PROFILE.md" "Bases with two or more subclasses")
+has   "patterns: Shape has two subclasses" "$out" '^Shape subclasses= *2$'
+
+echo "== install.sh"
+H="$W/home"; mkdir -p "$H/.claude"
+inst() { HOME="$H" CLAUDE_CONFIG_DIR='' XDG_CONFIG_HOME='' CODEX_HOME='' sh "$ROOT/install.sh" "$@" 2>&1; }
+D="$H/.claude/skills/architecture-review"
+
+inst --agent claude --dry-run >/dev/null
+if [ ! -e "$D" ]; then ok "dry run changes nothing"; else bad "dry run created $D"; fi
+inst --agent claude >/dev/null
+if [ -f "$D/SKILL.md" ]; then ok "copy install"; else bad "copy install: no $D/SKILL.md"; fi
+has "list shows claude found" "$(inst --list)" '^claude +found'
+inst --agent claude --uninstall >/dev/null
+if [ ! -e "$D" ]; then ok "uninstall copy"; else bad "uninstall left $D"; fi
+inst --agent claude --link >/dev/null
+if [ -L "$D" ] && [ -f "$D/SKILL.md" ]; then ok "link install"; else bad "link install: $D is not a working link"; fi
+inst --agent claude --uninstall >/dev/null
+if [ ! -e "$D" ] && [ ! -L "$D" ]; then ok "uninstall link"; else bad "uninstall left the link $D"; fi
+mkdir -p "$D"; echo mine > "$D/SKILL.md"
+inst --agent claude >/dev/null
+if grep -q mine "$D/SKILL.md"; then ok "foreign folder kept without --force"; else bad "foreign folder overwritten"; fi
+
+[ "$fail" = 0 ] && echo "all passed"
+exit "$fail"

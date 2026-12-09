@@ -1,0 +1,1 @@
+protocol FooService { func run() }
