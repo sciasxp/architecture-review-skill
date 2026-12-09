@@ -57,6 +57,12 @@ cd architecture-review-skill
 ./install.sh --link
 ```
 
+To pull new versions on its own, add `--auto-update`: the checkout runs `git pull --ff-only` daily at 09:00 (launchd on macOS, cron elsewhere). `./install.sh --list` shows whether it is on, and `--uninstall` turns it off.
+
+```sh
+./install.sh --link --auto-update
+```
+
 With [skillshare](https://github.com/runkids/skillshare):
 
 ```sh
@@ -92,6 +98,7 @@ An agent counts as found when its config folder exists (`$CODEX_HOME`, else `~/.
 | `--all` | Every agent except `agents`. |
 | `-d, --dir PATH` | Also install into `PATH/architecture-review`. Repeatable. |
 | `--link` | Symlink to the checkout instead of copying. |
+| `--auto-update` | With `--link`: pull the checkout daily. Removed by `--uninstall`. |
 | `-f, --force` | Replace an `architecture-review` folder this installer did not create. |
 | `--uninstall` | Remove the skill from the selected agents. |
 | `-n, --dry-run` | Show what would happen. |

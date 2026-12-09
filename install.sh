@@ -15,6 +15,8 @@ MARK=".installed-by-installer"
 LINKMARK=".$SKILL.installer-link"   # beside a --link install: the target we linked to
 
 AGENTS_ALL="claude codex pi opencode gemini hermes"
+JOB="com.github.sciasxp.$SKILL.update"      # launchd label
+CRONMARK="# $SKILL auto-update"              # tags our crontab line
 
 usage() {
   cat <<EOF
@@ -31,6 +33,8 @@ Options:
                      folder; repeatable).
       --link         Symlink to this checkout instead of copying (updates with
                      git pull). Needs a local checkout.
+      --auto-update  With --link: pull the checkout daily at 09:00 (launchd on
+                     macOS, cron elsewhere). --uninstall removes the schedule.
   -f, --force        Replace a $SKILL folder this installer did not create.
       --uninstall    Remove the skill from the selected agents.
   -n, --dry-run      Show what would happen; change nothing.
@@ -87,6 +91,7 @@ FORCE=0
 UNINSTALL=0
 DRY=0
 LIST=0
+AUTO=0
 
 while [ $# -gt 0 ]; do
   case $1 in
@@ -98,6 +103,7 @@ $2"; shift ;;
     --dir=*)      DIRS="$DIRS
 ${1#*=}" ;;
     --link)       LINK=1 ;;
+    --auto-update) AUTO=1 ;;
     -f|--force)   FORCE=1 ;;
     --uninstall)  UNINSTALL=1 ;;
     -n|--dry-run) DRY=1 ;;
@@ -112,12 +118,59 @@ done
 
 [ -n "${HOME:-}" ] || die "HOME is not set"
 
+# Auto-update: a daily `git pull --ff-only` of the checkout a --link install points at.
+use_launchd() { [ "$(uname -s)" = Darwin ] && command -v launchctl >/dev/null 2>&1; }
+plist() { printf '%s' "$HOME/Library/LaunchAgents/$JOB.plist"; }
+schedule_status() {
+  if use_launchd; then [ -f "$(plist)" ] && { echo "on (launchd: $(plist))"; return; }
+  elif command -v crontab >/dev/null 2>&1; then crontab -l 2>/dev/null | grep -qF "$CRONMARK" && { echo "on (crontab)"; return; }
+  fi
+  echo off
+}
+schedule_on() {
+  git=$(command -v git) || die "git is required for --auto-update"
+  if [ "$DRY" = 1 ]; then say "auto-update: would pull $1 daily at 09:00"; return; fi
+  if use_launchd; then
+    p=$(plist); mkdir -p "$(dirname "$p")"
+    cat > "$p" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$JOB</string>
+  <key>ProgramArguments</key>
+  <array><string>$git</string><string>-C</string><string>$1</string><string>pull</string><string>-q</string><string>--ff-only</string></array>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+</dict>
+</plist>
+PLIST
+    launchctl bootout "gui/$(id -u)" "$p" 2>/dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$p" || warn "auto-update: launchctl could not load $p"
+  else
+    command -v crontab >/dev/null 2>&1 || die "crontab not found; schedule 'git -C \"$1\" pull --ff-only' yourself"
+    { crontab -l 2>/dev/null | grep -vF "$CRONMARK"; printf '0 9 * * * "%s" -C "%s" pull -q --ff-only %s\n' "$git" "$1" "$CRONMARK"; } | crontab -
+  fi
+  say "auto-update: $1 pulls daily at 09:00 ($(schedule_status))"
+}
+schedule_off() {
+  [ "$(schedule_status)" = off ] && return 0
+  if [ "$DRY" = 1 ]; then say "auto-update: would remove the schedule"; return; fi
+  if use_launchd; then
+    launchctl bootout "gui/$(id -u)" "$(plist)" 2>/dev/null || true
+    rm -f "$(plist)"
+  else
+    crontab -l 2>/dev/null | grep -vF "$CRONMARK" | crontab -
+  fi
+  say "auto-update: schedule removed (re-run with --link --auto-update for agents still linked)"
+}
+
 if [ "$LIST" = 1 ]; then
   for a in $AGENTS_ALL agents; do
     if agent_found "$a"; then s="found    "; else s="not found"; fi
     [ "$a" = agents ] && s="(=codex) "
     printf '%-9s %s  %s\n' "$a" "$s" "$(agent_dir "$a")"
   done
+  printf '%-9s %s\n' "update" "$(schedule_status)"
   exit 0
 fi
 
@@ -175,6 +228,11 @@ trap 'exit 143' TERM
 if [ -f "$0" ]; then
   here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
   [ -f "$here/skills/$SKILL/SKILL.md" ] && SRC="$here/skills/$SKILL"
+fi
+
+if [ "$AUTO" = 1 ] && [ "$UNINSTALL" != 1 ]; then
+  [ "$LINK" = 1 ] || die "--auto-update needs --link (it pulls the linked checkout)"
+  [ -n "$SRC" ] && [ -e "$here/.git" ] || die "--auto-update needs a git checkout (clone the repo and run ./install.sh)"
 fi
 
 if [ "$UNINSTALL" != 1 ] && [ -z "$SRC" ]; then
@@ -289,9 +347,12 @@ case " $SEL " in *" codex "*)
   ;;
 esac
 
+[ "$UNINSTALL" = 1 ] && schedule_off
+
 if [ "$FAILED" -gt 0 ]; then
   die "$FAILED target(s) skipped; nothing was overwritten there"
 fi
+[ "$AUTO" = 1 ] && [ "$UNINSTALL" != 1 ] && schedule_on "$here"
 if [ "$DRY" != 1 ] && [ "$UNINSTALL" != 1 ] && [ "$DONE" -gt 0 ]; then
   say "Restart the agent, then ask for the skill by name: $SKILL"
 fi

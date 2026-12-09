@@ -129,5 +129,38 @@ mkdir -p "$D"; echo mine > "$D/SKILL.md"
 inst --agent claude >/dev/null
 if grep -q mine "$D/SKILL.md"; then ok "foreign folder kept without --force"; else bad "foreign folder overwritten"; fi
 
+echo "== install.sh --auto-update (stubbed uname, launchctl and crontab)"
+B="$W/bin"; mkdir -p "$B"
+# shellcheck disable=SC2016  # the stubs expand their own variables when they run (also below)
+printf '#!/bin/sh\necho "$FAKE_OS"\n' > "$B/uname"
+printf '#!/bin/sh\necho "$*" >> "%s/launchctl.log"\n' "$W" > "$B/launchctl"
+# shellcheck disable=SC2016
+printf '#!/bin/sh\nif [ "$1" = -l ]; then [ -f "%s/crontab" ] || exit 1; exec /bin/cat "%s/crontab"; fi\n/bin/cat > "%s/crontab.new" && mv "%s/crontab.new" "%s/crontab"\n' "$W" "$W" "$W" "$W" "$W" > "$B/crontab"
+chmod +x "$B"/*
+auto() { FAKE_OS=$1; shift; FAKE_OS=$FAKE_OS PATH="$B:$PATH" inst "$@"; }
+rm -rf "$D"
+P="$H/Library/LaunchAgents/com.github.sciasxp.architecture-review.update.plist"
+
+has "needs --link" "$(auto Darwin --agent claude --auto-update)" 'needs --link'
+auto Darwin --agent claude --link --auto-update >/dev/null
+if grep -qF "<string>$ROOT</string>" "$P" 2>/dev/null; then ok "launchd: plist pulls the checkout"; else bad "launchd: no plist for $ROOT at $P"; fi
+has "launchd: job loaded"        "$(command cat "$W/launchctl.log")" '^bootstrap gui/[0-9]+ '
+has "launchd: --list shows it"   "$(auto Darwin --list)" '^update +on \(launchd'
+auto Darwin --agent claude --uninstall >/dev/null
+if [ ! -e "$P" ]; then ok "launchd: uninstall removes the plist"; else bad "launchd: plist left at $P"; fi
+has "launchd: job unloaded"      "$(tail -1 "$W/launchctl.log")" '^bootout gui/[0-9]+ '
+
+echo '0 1 * * * echo mine' > "$W/crontab"
+auto Linux --agent claude --link --auto-update >/dev/null
+auto Linux --agent claude --link --auto-update >/dev/null
+tab=$(command cat "$W/crontab")
+has   "cron: pulls the checkout"    "$tab" "^0 9 \\* \\* \\* \".*git\" -C \"$ROOT\" pull -q --ff-only # architecture-review auto-update$"
+if [ "$(grep -c 'auto-update' <<<"$tab")" = 1 ]; then ok "cron: re-install keeps one line"; else bad "cron: duplicate lines"; fi
+has   "cron: --list shows it"       "$(auto Linux --list)" '^update +on \(crontab\)'
+auto Linux --agent claude --uninstall >/dev/null
+tab=$(command cat "$W/crontab")
+lacks "cron: uninstall removes the line" "$tab" 'auto-update'
+has   "cron: other lines kept"           "$tab" 'echo mine'
+
 [ "$fail" = 0 ] && echo "all passed"
 exit "$fail"
