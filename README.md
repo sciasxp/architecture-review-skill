@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/sciasxp/architecture-review-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sciasxp/architecture-review-skill/actions/workflows/ci.yml)
 
+**English** · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md)
+
 An agent skill that reviews your codebase's architecture, proposes refactors sized to the project, and carries out the one you pick.
 
 Based on Matt Pocock's [`improve-codebase-architecture`](https://github.com/mattpocock/skills) skill.
@@ -20,6 +22,8 @@ Restart your agent and ask for the skill by name. In Claude Code:
 /architecture-review        review: find what to improve, then do it
 /architecture-review map    map: draw the architecture as it is, change nothing
 ```
+
+Ask in any language: the report comes out in the conversation's language.
 
 ## What makes it different
 
@@ -137,6 +141,8 @@ skills/architecture-review/
   lenses/         stack-neutral lenses: depth, domain, dependencies, change, ...
   assets/ scripts/ references/   report template, page checker, component catalogue
 ```
+
+The skill's instructions are in English because the agent reads them. Reports and maps come out in the conversation's language.
 
 ## Development
 
