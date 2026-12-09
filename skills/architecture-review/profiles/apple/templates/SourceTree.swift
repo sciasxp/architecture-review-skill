@@ -29,7 +29,8 @@ enum SourceTree {
 
     static var isAvailable: Bool { root != nil }
 
-    /// Every `.swift` file under `directory` (relative to the root), sorted by path.
+    /// Every `.swift` file under `directory` (relative to the root), sorted by path. Hidden
+    /// folders (`.build`, `.swiftpm`) are skipped: they hold dependency checkouts and generated code.
     /// Throws when the directory is missing, so a renamed folder fails the rule loudly
     /// instead of passing it with zero files.
     static func files(under directory: String) throws -> [File] {
@@ -40,7 +41,7 @@ enum SourceTree {
         }
         let rootDepth = root.pathComponents.count
         var files: [File] = []
-        let walker = FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil)
+        let walker = FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
         while let url = walker?.nextObject() as? URL {
             guard url.pathExtension == "swift" else { continue }
             let resolved = url.resolvingSymlinksInPath()
@@ -104,8 +105,13 @@ extension SourceTree.File {
         }
     }
 
-    /// True when the file branches on platform.
+    /// True when an `#if` or `#elseif` tests the platform: `os(`, `canImport(` or
+    /// `targetEnvironment(`, negated or combined (`#if !os(macOS)`, `#if DEBUG && os(iOS)`).
     var hasPlatformConditional: Bool {
-        text.contains("#if os(") || text.contains("#if canImport(") || text.contains("#elseif os(")
+        text.split(whereSeparator: \.isNewline).contains { line in
+            let trimmed = line.drop { $0.isWhitespace }
+            guard trimmed.hasPrefix("#if ") || trimmed.hasPrefix("#elseif ") else { return false }
+            return ["os(", "canImport(", "targetEnvironment("].contains { trimmed.contains($0) }
+        }
     }
 }

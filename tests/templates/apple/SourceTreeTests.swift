@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 // Unit tests for the apple profile's SourceTree template. CI copies this file next to the
@@ -30,9 +31,13 @@ struct SourceTreeTests {
         #expect(file.exportedDeclarationCount == 6)
     }
 
-    @Test func platformConditionals() {
-        #expect(SourceTree.File(path: "A.swift", text: "#if os(iOS)\n#endif").hasPlatformConditional)
-        #expect(!SourceTree.File(path: "A.swift", text: "let os = 1").hasPlatformConditional)
+    @Test(arguments: ["#if os(iOS)", "#if !os(macOS)", "#if DEBUG && os(iOS)", "  #elseif canImport(UIKit)", "#if targetEnvironment(simulator)"])
+    func platformConditionals(line: String) {
+        #expect(SourceTree.File(path: "A.swift", text: "\(line)\n#endif").hasPlatformConditional)
+    }
+
+    @Test func otherConditionalsAreNotPlatform() {
+        #expect(!SourceTree.File(path: "A.swift", text: "#if DEBUG\nlet os = 1 // os(\n#endif").hasPlatformConditional)
     }
 
     @Test func filesFromTheRepoRootAndMissingFoldersFail() throws {
@@ -41,5 +46,14 @@ struct SourceTreeTests {
         #expect(paths.contains("Tests/FitnessTests/SourceTree.swift"))
         #expect(paths == paths.sorted())
         #expect(throws: SourceTree.MissingDirectory.self) { try SourceTree.files(under: "NoSuchFolder") }
+    }
+
+    @Test func hiddenFoldersAreSkipped() throws {
+        let root = try #require(SourceTree.root)
+        let hidden = root.appending(path: "Tests/.build/checkouts/Dep")
+        try FileManager.default.createDirectory(at: hidden, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root.appending(path: "Tests/.build")) }
+        try "public struct Dep {}".write(to: hidden.appending(path: "Dep.swift"), atomically: true, encoding: .utf8)
+        #expect(try SourceTree.files(under: "Tests").allSatisfy { !$0.path.contains("/.build/") })
     }
 }

@@ -67,6 +67,8 @@ has   "singletons: SKIP reads the path, not the code"                 "$out" '^\
 out=$(probe apple "$SK/profiles/apple/platform.md" "'@MainActor'")
 has   "main actor: a Review folder is not a view"  "$out" 'ReviewStore\.swift'
 lacks "main actor: view files dropped"             "$out" 'HomeView\.swift'
+has   "platform conditionals: negated and combined" "$out" 'Platform\.swift'
+lacks "platform conditionals: other #if ignored"    "$out" 'Debug\.swift'
 
 out=$(probe apple "$SK/profiles/apple/PROFILE.md" "xargs -0 cat | wc -l")
 want=$(cd "$W/repo" && git ls-files -- '*.swift' | grep -vE '^(Pods|\.build)/' | tr '\n' '\0' | xargs -0 cat | wc -l)

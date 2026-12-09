@@ -15,7 +15,7 @@ What generic architecture advice misses on iOS/macOS. Read every candidate here 
 ## Probes
 
 ```bash
-grep -rnE '#if (os|canImport)\(' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | awk -F: '{print $1}' | sort | uniq -c | sort -rn | head
+grep -rnE '#(if|elseif)[[:space:]].*[^A-Za-z0-9_](os|canImport|targetEnvironment)\(' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | awk -F: '{print $1}' | sort | uniq -c | sort -rn | head
 grep -rnE 'nonisolated\(unsafe\)|@unchecked Sendable|MainActor\.assumeIsolated' "${INC[@]}" . | grep -vE "^[^:]*$SKIP"
 grep -rnE 'ModelContainer\(|ModelContext\(|NSPersistentContainer' "${INC[@]}" . | grep -vE "^[^:]*$SKIP"
 grep -rlE '@MainActor' "${INC[@]}" . | grep -vE "$SKIP" | grep -vE '(View|ViewController|Scene|App)\.swift$' | head -20
