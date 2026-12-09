@@ -1,5 +1,7 @@
 # architecture-review
 
+[![CI](https://github.com/sciasxp/architecture-review-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sciasxp/architecture-review-skill/actions/workflows/ci.yml)
+
 An agent skill that reviews your codebase's architecture, proposes refactors sized to the project, and carries out the one you pick.
 
 Based on Matt Pocock's [`improve-codebase-architecture`](https://github.com/mattpocock/skills) skill.
@@ -57,12 +59,6 @@ cd architecture-review-skill
 ./install.sh --link
 ```
 
-To pull new versions on its own, add `--auto-update`: the checkout runs `git pull --ff-only` daily at 09:00 (launchd on macOS, cron elsewhere). `./install.sh --list` shows whether it is on, and `--uninstall` turns it off.
-
-```sh
-./install.sh --link --auto-update
-```
-
 With [skillshare](https://github.com/runkids/skillshare):
 
 ```sh
@@ -90,7 +86,7 @@ An agent counts as found when its config folder exists (`$CODEX_HOME`, else `~/.
 </details>
 
 <details>
-<summary>Options, update and uninstall</summary>
+<summary>Options and uninstall</summary>
 
 | Option | Effect |
 |---|---|
@@ -105,8 +101,7 @@ An agent counts as found when its config folder exists (`$CODEX_HOME`, else `~/.
 | `--ref REF` | Branch or tag to download (one-line form). |
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/main/install.sh | sh                    # update
-curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/main/install.sh | sh -s -- --uninstall  # remove
+curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/main/install.sh | sh -s -- --uninstall
 ```
 
 The installer only replaces what it created. It recognises a copy by a marker file and a link by the target it recorded beside it. Anything else, such as a link from a skill manager, is left alone unless you pass `--force`. Selecting `codex` also removes a copy that older versions left in `~/.codex/skills`.
@@ -116,6 +111,20 @@ It needs a POSIX `sh`. The one-line form also needs `curl` and `tar`. On Windows
 The skill sets `disable-model-invocation: true`, so agents that honour it run the skill only when you ask for it.
 
 </details>
+
+## Update
+
+| Installed with | To update |
+|---|---|
+| the one-liner (a copy) | run the one-liner again |
+| `--link` (a clone) | `git pull` in the clone |
+| `--link --auto-update` | nothing: the clone pulls daily at 09:00 (launchd on macOS, cron elsewhere) |
+
+```sh
+./install.sh --link --auto-update   # from the clone; --list shows it, --uninstall turns it off
+```
+
+Restart the agent afterwards: skills load at startup.
 
 ## Inside the skill
 
@@ -128,6 +137,15 @@ skills/architecture-review/
   lenses/         stack-neutral lenses: depth, domain, dependencies, change, ...
   assets/ scripts/ references/   report template, page checker, component catalogue
 ```
+
+## Development
+
+```sh
+tests/run.sh          # probes on tests/fixture, then the installer in a throwaway HOME
+tests/check-pages.sh  # report checker; run from a folder where the playwright package resolves
+```
+
+CI runs both, `shellcheck`, and the fitness templates' unit tests (`tests/templates/`, with Swift Testing and JUnit) on Linux and macOS.
 
 ## Credits
 
