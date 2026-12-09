@@ -19,7 +19,7 @@ TESTX=(':(exclude)*src/test/*' ':(exclude)*src/androidTest/*' ':(exclude)*src/*T
 ## Project rules
 
 - **Commands**: from `CLAUDE.md` / `AGENTS.md`; otherwise the Gradle wrapper: `./gradlew assembleDebug`, `./gradlew testDebugUnitTest` (JVM unit tests), `./gradlew lint`, `./gradlew connectedDebugAndroidTest` (needs a device or emulator: say so when it was not run). `./gradlew tasks` lists what exists.
-- **Module manifest**: `settings.gradle(.kts)` `include(":…")` lists the modules; each module's `build.gradle(.kts)` declares `implementation(project(":…"))`, the Groovy form `implementation(project(path: ':…'))`, `api(...)`, or typesafe `projects.core.data`. Read the graph with `grep -oE "project\((path: *)?['\"]:[^'\"]+" */build.gradle* */*/build.gradle* */*/*/build.gradle*`. Dependencies and plugins come from `gradle/libs.versions.toml`; shared build logic from `build-logic/` convention plugins. `./gradlew :app:dependencies --configuration debugRuntimeClasspath` prints the resolved graph.
+- **Module manifest**: `settings.gradle(.kts)` `include(":…")` lists the modules; each module's `build.gradle(.kts)` declares `implementation(project(":…"))`, the Groovy form `implementation(project(path: ':…'))`, `api(...)`, or typesafe `projects.core.data`. Read the graph with `find . -name 'build.gradle*' -not -path '*/build/*' -exec grep -oE "project\((path: *)?['\"]:[^'\"]+" {} +`. Dependencies and plugins come from `gradle/libs.versions.toml`; shared build logic from `build-logic/` convention plugins. `./gradlew :app:dependencies --configuration debugRuntimeClasspath` prints the resolved graph.
 - **Variants**: build types and product flavors (`productFlavors`, `src/<flavor>/`) compile different code; every variant that compiles the touched code is a destination.
 
 ## Styles
@@ -28,7 +28,7 @@ A class extending `ViewModel` that only forwards to a repository is not MVVM in 
 
 ```bash
 git ls-files -- "${PATHSPEC[@]}" | grep -vE "$SKIP" | tr '\n' '\0' | xargs -0 cat | wc -l
-grep -hE 'include\(|include ' settings.gradle* 2>/dev/null
+find . -maxdepth 1 -name 'settings.gradle*' -exec grep -hE 'include\(|include ' {} +
 for p in '(: |extends )(AppCompat|Component|Fragment)?Activity\b' '(: |extends )Fragment\b' '@Composable' \
          '(: |extends )(Android)?ViewModel\b' 'LiveData<' 'StateFlow<' 'Presenter\b' 'Contract\b' \
          'UiState\b' 'sealed (class|interface) \w*(Intent|Event|Action)\b' 'UseCase\b' 'Repository\b' \
@@ -73,11 +73,12 @@ The platform lens is [platform.md](platform.md).
 | change | `!!`, `@Suppress`, `//noinspection`, `@Ignore`d tests, a growing `lint-baseline.xml` in a hot spot | generic TODO probe |
 
 ```bash
-# Interfaces with exactly one implementation (hypothetical seams); a test fake or a @TestInstallIn replacement makes it real.
+# Interfaces with one implementation or none (hypothetical seams); a test fake or a @TestInstallIn replacement makes it real. None: unused, or implemented outside the scan.
 # An implementation is a class or object naming I after its constructor (or on the `) :` line that closes a
-# multi-line one), or Java `implements I`; a property or parameter typed I does not count.
+# multi-line one; Kotlin style puts a space before that `:`, none before a function's return type), or Java
+# `implements I`; a property or parameter typed I, or a function returning I, does not count.
 grep -rnoE '(fun )?interface [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | awk '{print $NF}' | sort -u | while read i; do
-  n=$(grep -rnE "(\b(class|object)( [A-Za-z0-9_]+)?(<[^>]*>)?[^({:=]*(\([^)]*\))?|^[[:space:]]*\))[[:space:]]*:[^{=]*\b$i\b|implements [^{]*\b$i\b" "${INC[@]}" . | cut -d: -f1 | grep -vE "$SKIP" | wc -l); [ "$n" -le 1 ] && echo "$i implementations=$n"; done
+  n=$(grep -rnE "(\b(class|object)( [A-Za-z0-9_]+)?(<[^>]*>)?[^({:=]*(\([^)]*\))?|^[[:space:]]*\)[[:space:]]+)[[:space:]]*:[^{=]*\b$i\b|implements [^{]*\b$i\b" "${INC[@]}" . | cut -d: -f1 | grep -vE "$SKIP" | wc -l); [ "$n" -le 1 ] && echo "$i implementations=$n"; done
 # Package imports per module (first two segments)
 for m in $(grep -rlE 'android|kotlin|java' --include='build.gradle*' . | grep -vE "$SKIP" | xargs -n1 dirname | sort -u); do
   imp=$(grep -rhE '^import ' "${INC[@]}" "$m/src/main" 2>/dev/null | awk '{print $2}' | cut -d. -f1-2 | sort | uniq -c | sort -rn | head -6 | tr '\n' ' ')
@@ -153,7 +154,7 @@ Idioms that fill MAP.md's pattern roles on Android:
 ```bash
 # Bases with two or more subclasses (Template Method, Command, Strategy leads); counts declarations, not files
 grep -rnoE '(abstract|open|sealed) (class|interface) [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | awk '{print $NF}' | sort -u | while read b; do
-  n=$(grep -rnE "(\b(class|object)( [A-Za-z0-9_]+)?(<[^>]*>)?[^({:=]*(\([^)]*\))?|^[[:space:]]*\))[[:space:]]*:[^{=]*\b$b\b|(extends|implements) [^{]*\b$b\b" "${INC[@]}" . | cut -d: -f1 | grep -vE "$SKIP" | grep -v '/src/test' | wc -l); [ "$n" -ge 2 ] && echo "$b subclasses=$n"; done | sort -t '=' -k2 -rn | head -20
+  n=$(grep -rnE "(\b(class|object)( [A-Za-z0-9_]+)?(<[^>]*>)?[^({:=]*(\([^)]*\))?|^[[:space:]]*\)[[:space:]]+)[[:space:]]*:[^{=]*\b$b\b|(extends|implements) [^{]*\b$b\b" "${INC[@]}" . | cut -d: -f1 | grep -vE "$SKIP" | grep -v '/src/test' | wc -l); [ "$n" -ge 2 ] && echo "$b subclasses=$n"; done | sort -t '=' -k2 -rn | head -20
 grep -rlE 'Interceptor\b' "${INC[@]}" . | grep -vE "$SKIP" | head
 grep -rnE '^\s*(internal |private )?object [A-Z]|fun getInstance\(|static \w+ getInstance\(' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | wc -l
 ```

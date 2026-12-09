@@ -15,8 +15,12 @@ enum SourceTree {
         var description: String { "fitness rule points at a directory that does not exist: \(path)" }
     }
 
-    /// Repository root: the nearest ancestor of this file that holds `.git`.
+    /// Repository root: `SOURCE_TREE_ROOT` from the environment when set (needed when
+    /// `-file-prefix-map` rewrites `#filePath`), else the nearest ancestor of this file that holds `.git`.
     static let root: URL? = {
+        if let path = ProcessInfo.processInfo.environment["SOURCE_TREE_ROOT"], !path.isEmpty {
+            return URL(filePath: path, directoryHint: .isDirectory).resolvingSymlinksInPath()
+        }
         var dir = URL(filePath: #filePath).resolvingSymlinksInPath().deletingLastPathComponent()
         while dir.pathComponents.count > 1 {
             if FileManager.default.fileExists(atPath: dir.appending(path: ".git").path(percentEncoded: false)) {

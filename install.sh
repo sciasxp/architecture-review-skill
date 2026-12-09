@@ -148,7 +148,7 @@ PLIST
     launchctl bootstrap "gui/$(id -u)" "$p" || warn "auto-update: launchctl could not load $p"
   else
     command -v crontab >/dev/null 2>&1 || die "crontab not found; schedule 'git -C \"$1\" pull --ff-only' yourself"
-    { crontab -l 2>/dev/null | grep -vF "$CRONMARK"; printf '0 9 * * * "%s" -C "%s" pull -q --ff-only %s\n' "$git" "$1" "$CRONMARK"; } | crontab -
+    { crontab -l 2>/dev/null | grep -vF "$CRONMARK" || true; printf '0 9 * * * "%s" -C "%s" pull -q --ff-only %s\n' "$git" "$1" "$CRONMARK"; } | crontab -
   fi
   say "auto-update: $1 pulls daily at 09:00 ($(schedule_status))"
 }
@@ -268,6 +268,13 @@ DONE=0
 
 do_one() {
   label=$1; dir=$2; dest=$dir/$SKILL
+
+  # Never replace or remove the skill's own source (e.g. --dir <checkout>/skills).
+  if [ -n "$SRC" ] && [ -d "$dir" ] && [ "$(CDPATH='' cd -- "$dir" && pwd -P)/$SKILL" = "$(CDPATH='' cd -- "$SRC" && pwd -P)" ]; then
+    warn "$label: $dest is the skill's source; skipped"
+    FAILED=$((FAILED + 1))
+    return
+  fi
 
   if [ -e "$dest" ] || [ -L "$dest" ]; then
     if ! is_ours "$dest" "$dir" && [ "$FORCE" != 1 ]; then

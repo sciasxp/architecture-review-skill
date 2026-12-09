@@ -8,7 +8,7 @@ Una skill de agente que revisa la arquitectura de tu código, propone refactoriz
 
 Basada en la skill [`improve-codebase-architecture`](https://github.com/mattpocock/skills) de Matt Pocock.
 
-<p align="center"><img src="docs/how-it-works.es.svg" alt="Modo review: perfil, alcance, encaje, lentes e informe leen el código; interrogar, refactorizar y fijar cambian el código con tu aprobación. El modo map dibuja la arquitectura actual, y una oportunidad elegida allí continúa en el paso de interrogar." width="100%"></p>
+<p align="center"><img src="docs/how-it-works.es.svg" alt="Modo review: perfil, alcance, encaje, lentes e informe leen el código; interrogar, refactorizar y fijar cambian el código con tu aprobación. El modo map dibuja la arquitectura actual; una oportunidad elegida allí pasa por las lentes solo para ese punto y luego continúa en el paso de interrogar." width="100%"></p>
 
 ## Inicio rápido
 

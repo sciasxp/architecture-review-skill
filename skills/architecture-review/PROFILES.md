@@ -24,7 +24,7 @@ grep -rlE 'com\.android\.(application|library)|kotlin\("multiplatform"\)|org\.je
 
 Then:
 
-1. Every profile whose **Matches when** holds is active. Read its `PROFILE.md` in full.
+1. Every profile whose **Matches when** holds is active, except in a cross-platform app (see [Generic fallback](#generic-fallback)). Read its `PROFILE.md` in full.
 2. Assign each top-level source area to exactly one active profile, by path (`iosApp/` → `apple`, `androidApp/` and a KMP `shared/` → `android`). One repo with two apps runs both profiles, each on its own areas; the report and the map show both, one band per profile's styles.
 3. State the result in one line before going on: `Profile: apple` or `Profiles: apple (iosApp/), android (androidApp/, shared/)`. It goes in the report's and the map's `.eyebrow` too.
 
@@ -32,7 +32,7 @@ Done when: every top-level source area names its profile, or `generic`.
 
 ## Generic fallback
 
-No profile matches (Flutter, React Native, web, backend, a JVM server without Android): run anyway, as `generic`, and say so in the first line of the reply and in the report's lede.
+No profile matches (web, backend, a JVM server without Android), or the app is cross-platform (`pubspec.yaml` with a `flutter` dependency, `package.json` with `react-native`): run anyway, as `generic`, and say so in the first line of the reply and in the report's lede. A cross-platform app's `ios/` and `android/` folders hold native shells: they match `apple` and `android`, but those profiles apply only to those folders, and only when the scope reaches them.
 
 - **Source set**: take the dominant extensions from the `git ls-files` count and write the source-set block (below) yourself; skip directories the build tool generates.
 - **Styles**: the cross-stack families in [ARCHITECTURE-FIT.md](ARCHITECTURE-FIT.md); confirm each by reading.

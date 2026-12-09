@@ -29,7 +29,7 @@ Real apps are often mixed (an MVC core with newer SwiftUI MVVM features); record
 ```bash
 git ls-files -- "${PATHSPEC[@]}" | grep -vE "$SKIP" | tr '\n' '\0' | xargs -0 cat | wc -l
 find . -name 'Package.swift' -not -path '*/.build/*'
-ls *.xcodeproj project.yml Project.swift 2>/dev/null
+find . -maxdepth 1 \( -name '*.xcodeproj' -o -name project.yml -o -name Project.swift \)
 for p in 'UIViewController' 'NSViewController' 'UIHostingController' 'struct .*: View' \
          'ViewModel\b' 'ObservableObject' '@Observable' 'Coordinator\b' \
          'import ComposableArchitecture' 'Reducer\b' 'Interactor\b' 'Presenter\b' 'Router\b' \
@@ -73,12 +73,12 @@ The platform lens is [platform.md](platform.md).
 | change | force unwraps, `// swiftlint:disable`, disabled tests in a hot spot | generic TODO probe |
 
 ```bash
-# Protocols with exactly one conformer (hypothetical seams); a conformer that is a test fake makes it real.
+# Protocols with one conformer or none (hypothetical seams); a conformer that is a test fake makes it real. None: unused, or conformed outside the scan.
 # A conformer is a type or extension declaring P after its name; a property typed P does not count.
 grep -rnoE 'protocol [A-Z][A-Za-z0-9]*' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | awk '{print $NF}' | sort -u | while read p; do
   n=$(grep -rnE "(class|struct|enum|actor|extension) [A-Za-z0-9_.]+(<[^>]*>)?[[:space:]]*:[^{]*\b$p\b" "${INC[@]}" . | cut -d: -f1 | grep -vE "$SKIP" | wc -l); [ "$n" -le 1 ] && echo "$p conformers=$n"; done
 # Framework imports per top-level folder
-find . -maxdepth 2 -type d -not -path '*/.*' -print0 | while IFS= read -r -d '' d; do
+find . -mindepth 1 -maxdepth 2 -type d -not -path '*/.*' -print0 | while IFS= read -r -d '' d; do
   printf '%s/\n' "$d" | grep -qE "$SKIP" && continue
   imp=$(grep -rhE '^\s*(@[A-Za-z]+ +)*import ' "${INC[@]}" "$d" 2>/dev/null | awk '{print $NF}' | sort | uniq -c | sort -rn | head -6 | tr '\n' ' ')
   [ -n "$imp" ] && echo "$d: $imp"; done
@@ -106,7 +106,7 @@ Rows added to MAP.md's catalogue:
 
 - **Files**: copy [templates/SourceTree.swift](templates/SourceTree.swift) unchanged and [templates/ArchitectureFitnessTests.swift](templates/ArchitectureFitnessTests.swift) into the unit-test target, in a `Fitness/` folder. `SourceTree` finds the repo root by walking up from its own `#filePath` to `.git` and parses `imports`, `identifiers`, `exportedDeclarationCount` and `hasPlatformConditional`. After adding files, regenerate (`xcodegen generate`, `tuist generate`) or add them to the target. XCTest-only suites translate the rules to `XCTAssert`; the reader is framework-free.
 - **Compiler first**: an SPM target that does not declare a dependency cannot import it, and SPM rejects cycles.
-- **Where it runs**: `swift test` and macOS runs always. iOS Simulator runs read the Mac's filesystem, so `#filePath` resolves; confirm on first use that the suite shows as run, not skipped. On physical devices the suite is disabled with a visible reason via `.enabled(if: SourceTree.isAvailable, …)`. With `-file-prefix-map` (reproducible builds) `#filePath` no longer points at the tree: set the root from an environment variable in the scheme.
+- **Where it runs**: `swift test` and macOS runs always. iOS Simulator runs read the Mac's filesystem, so `#filePath` resolves; confirm on first use that the suite shows as run, not skipped. On physical devices the suite is disabled with a visible reason via `.enabled(if: SourceTree.isAvailable, …)`. With `-file-prefix-map` (reproducible builds) `#filePath` no longer points at the tree: set `SOURCE_TREE_ROOT` to the repo root in the test scheme's environment, and `SourceTree` uses it instead.
 
 ## Refactor guards
 

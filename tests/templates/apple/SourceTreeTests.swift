@@ -48,6 +48,12 @@ struct SourceTreeTests {
         #expect(throws: SourceTree.MissingDirectory.self) { try SourceTree.files(under: "NoSuchFolder") }
     }
 
+    /// CI runs this once more with SOURCE_TREE_ROOT set to a folder the #filePath walk would not find.
+    @Test func rootComesFromTheEnvironmentWhenSet() {
+        guard let path = ProcessInfo.processInfo.environment["SOURCE_TREE_ROOT"] else { return }
+        #expect(SourceTree.root == URL(filePath: path, directoryHint: .isDirectory).resolvingSymlinksInPath())
+    }
+
     @Test func hiddenFoldersAreSkipped() throws {
         let root = try #require(SourceTree.root)
         let hidden = root.appending(path: "Tests/.build/checkouts/Dep")

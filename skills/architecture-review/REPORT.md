@@ -2,7 +2,7 @@
 
 The report is a **docsite**, built on this skill's own [assets/template.html](assets/template.html), the component catalogue in [references/components.md](references/components.md) and the checker [scripts/verify.mjs](scripts/verify.mjs). Nothing outside this skill is needed; do not fall back to another layout.
 
-One offline HTML file (CSS, SVG and JS inline; no CDN, no web fonts, no Mermaid), written outside the repo to `${TMPDIR:-/tmp}/architecture-review-<timestamp>.html`, opened with `open <path>`, its absolute path given to the user. Prose in the user's language (set `<html lang>` and translate the toolbar buttons, their `aria-label`s, the `noscript` note and the footer to match); the VOCABULARY.md terms stay in English.
+One offline HTML file (CSS, SVG and JS inline; no CDN, no web fonts, no Mermaid), written outside the repo to `${TMPDIR:-/tmp}/architecture-review-<timestamp>.html`, opened (`open <path>` on macOS, `xdg-open <path>` on Linux), its absolute path given to the user. Prose in the user's language (set `<html lang>` and translate the toolbar buttons, their `aria-label`s, the `noscript` note and the footer to match); the VOCABULARY.md terms stay in English.
 
 Two altitudes (the **penthouse** and the **engine room**): the top of the page lets someone who never opens the IDE make the call; the candidate sections below carry the code-level evidence. The docsite rule holds: **figure first**, the prose only sets up and captions the figure.
 

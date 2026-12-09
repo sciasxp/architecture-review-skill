@@ -47,6 +47,7 @@ Three readings that turn the snapshot into a situation. Same rule as the pins: e
 
   ```bash
   for d in <dates>; do sha=$(git rev-list -1 --before="$d" HEAD)
+    [ -n "$sha" ] || { printf '%s old=0 new=0\n' "$d"; continue; }   # before the first commit
     printf '%s old=%s new=%s\n' "$d" "$(git grep -lP '<old>' $sha -- "${PATHSPEC[@]}" "${TESTX[@]}" | sed 's/^[^:]*://' | grep -vE "$SKIP" | wc -l)" "$(git grep -lP '<new>' $sha -- "${PATHSPEC[@]}" "${TESTX[@]}" | sed 's/^[^:]*://' | grep -vE "$SKIP" | wc -l)"; done
   ```
 

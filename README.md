@@ -8,7 +8,7 @@ An agent skill that reviews your codebase's architecture, proposes refactors siz
 
 Based on Matt Pocock's [`improve-codebase-architecture`](https://github.com/mattpocock/skills) skill.
 
-<p align="center"><img src="docs/how-it-works.svg" alt="Review mode: profile, scope, fit, lenses and report read the code; grill, refactor and lock in change it with your approval. Map mode draws the current architecture, and an opportunity picked there continues at the grill step." width="100%"></p>
+<p align="center"><img src="docs/how-it-works.svg" alt="Review mode: profile, scope, fit, lenses and report read the code; grill, refactor and lock in change it with your approval. Map mode draws the current architecture; an opportunity picked there runs the lenses on that seed, then continues at the grill step." width="100%"></p>
 
 ## Quick start
 

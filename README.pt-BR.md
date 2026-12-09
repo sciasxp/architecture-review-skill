@@ -8,7 +8,7 @@ Uma skill de agente que revisa a arquitetura do seu código, propõe refatoraç�
 
 Baseada na skill [`improve-codebase-architecture`](https://github.com/mattpocock/skills) de Matt Pocock.
 
-<p align="center"><img src="docs/how-it-works.pt-BR.svg" alt="Modo review: perfil, escopo, encaixe, lentes e relatório leem o código; sabatina, refatoração e fixação mudam o código com a sua aprovação. O modo map desenha a arquitetura atual, e uma oportunidade escolhida nele continua no passo de sabatina." width="100%"></p>
+<p align="center"><img src="docs/how-it-works.pt-BR.svg" alt="Modo review: perfil, escopo, encaixe, lentes e relatório leem o código; sabatina, refatoração e fixação mudam o código com a sua aprovação. O modo map desenha a arquitetura atual; uma oportunidade escolhida nele passa pelas lentes só para esse ponto e depois continua no passo de sabatina." width="100%"></p>
 
 ## Início rápido
 

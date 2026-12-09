@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: tests/run.sh
+      - name: Probes under zsh (the default shell on macOS)
+        if: runner.os == 'macOS'
+        run: PROBE_SHELL=zsh tests/run.sh
       - name: Install from a download (the one-line curl path)
         working-directory: ${{ runner.temp }}
         run: |
@@ -49,6 +52,7 @@ jobs:
             'let package = Package(name: "Fitness", targets: [.testTarget(name: "FitnessTests", path: "Tests/FitnessTests")])' \
             > "$P/Package.swift"
           swift test --package-path "$P" --filter SourceTreeTests
+          SOURCE_TREE_ROOT="$RUNNER_TEMP" swift test --package-path "$P" --filter rootComesFromTheEnvironmentWhenSet
 
   kotlin-templates:
     runs-on: ubuntu-latest

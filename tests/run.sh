@@ -10,6 +10,7 @@ SK="$ROOT/skills/architecture-review"
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 fail=0
+SH=${PROBE_SHELL:-bash}   # PROBE_SHELL=zsh runs the probes the way a zsh user's agent would
 
 ok()  { printf 'ok   %s\n' "$1"; }
 bad() { printf 'FAIL %s\n' "$1"; fail=1; }
@@ -28,7 +29,7 @@ probe() {
   local vars code
   vars=$(block "$SK/profiles/$1/PROFILE.md" "SKIP=") || return 1
   code=$(block "$2" "$3") || return 1
-  (cd "$W/repo" && bash -c "$vars
+  (cd "$W/repo" && "$SH" -c "$vars
 $code" 2>&1)
 }
 
@@ -50,17 +51,19 @@ cp -R "$ROOT/tests/fixture" "$W/repo"
   done
 ) || { echo "could not build the fixture repo" >&2; exit 1; }
 
+echo "== probes run with $SH"
 echo "== detect"
 out=$(probe apple "$SK/PROFILES.md" "uniq -c | sort -rn | head -8")
 want=$(cd "$W/repo" && git ls-files -- '*.swift' | grep -vcE '^(Pods|\.build)/')
 has   "extension count: vendored files not counted" "$out" "^ *$want swift$"
 
 echo "== apple"
-out=$(probe apple "$SK/profiles/apple/PROFILE.md" "Protocols with exactly one conformer")
+out=$(probe apple "$SK/profiles/apple/PROFILE.md" "Protocols with one conformer or none")
 has   "one conformer: FooService (property and generic uses ignored)" "$out" '^FooService conformers= *1$'
 lacks "one conformer: Clock has two (struct + extension)"           "$out" '^Clock '
 lacks "one conformer: Pods skipped"                                   "$out" 'PodsOnly|^\./Pods'
 lacks "one conformer: two conformers in one file"                    "$out" '^Theme '
+lacks "imports per folder: no root row reading Pods"                  "$out" 'Alamofire'
 has   "imports per folder: spaced folder"                             "$out" '^\./My App: .*SwiftUI'
 has   "singletons: SKIP reads the path, not the code"                 "$out" '^\./Sources/App/Paths\.swift:'
 
@@ -73,6 +76,7 @@ lacks "platform conditionals: other #if ignored"    "$out" 'Debug\.swift'
 out=$(probe apple "$SK/profiles/apple/PROFILE.md" "xargs -0 cat | wc -l")
 want=$(cd "$W/repo" && git ls-files -- '*.swift' | grep -vE '^(Pods|\.build)/' | tr '\n' '\0' | xargs -0 cat | wc -l)
 has   "LOC: vendored code not counted" "$(head -1 <<<"$out")" "^ *$((want))$"
+has   "project files found without a glob" "$out" '^\./project\.yml$'
 
 out=$(probe apple "$SK/profiles/apple/PROFILE.md" "two or more conformers")
 has   "patterns: Clock has two conformers"      "$out" '^Clock conformers= *2$'
@@ -89,22 +93,26 @@ has   "co-change: app pair found"      "$out" '3 Sources/App/FooService\.swift \
 lacks "co-change: no vendored file"    "$out" 'Pods/'
 lacks "co-change: no test file"        "$out" 'Tests/'
 
-mig=$(block "$SK/MAP.md" "git rev-list -1 --before" | sed -e 's/<dates>/2100-01-01/' -e 's/<old>/protocol /g' -e 's/<new>/final class/g')
+mig=$(block "$SK/MAP.md" "git rev-list -1 --before" | sed -e 's/<dates>/2000-01-01 2099-12-31/' -e 's/<old>/protocol /g' -e 's/<new>/final class/g')
 vars=$(block "$SK/profiles/apple/PROFILE.md" "SKIP=")
-out=$(cd "$W/repo" && bash -c "$vars
+out=$(cd "$W/repo" && "$SH" -c "$vars
 $mig" 2>&1)
-has   "migrations: counts without vendored or test files" "$out" '^2100-01-01 old= *3 new= *2$'
+has   "migrations: counts without vendored or test files" "$out" '^2099-12-31 old= *3 new= *2$'
+has   "migrations: zero before the first commit"           "$out" '^2000-01-01 old= *0 new= *0$'
 
 echo "== android"
-out=$(probe android "$SK/profiles/android/PROFILE.md" "Interfaces with exactly one implementation")
-has   "one impl: FooRepository"                           "$out" '^FooRepository implementations= *1$'
+out=$(probe android "$SK/profiles/android/PROFILE.md" "xargs -0 cat | wc -l")
+has   "settings includes read without a glob" "$out" 'include\(":app"\)'
+
+out=$(probe android "$SK/profiles/android/PROFILE.md" "Interfaces with one implementation or none")
+has   "one impl: FooRepository (a provider returning it is not one)" "$out" '^FooRepository implementations= *1$'
 has   "one impl: BarRepository (multi-line constructor)"  "$out" '^BarRepository implementations= *1$'
 lacks "one impl: Engine has three (Kotlin + Java)"        "$out" '^Engine '
 lacks "one impl: generated code skipped"                  "$out" 'Generated_Injector'
 lacks "one impl: two implementations in one file"        "$out" '^Codec '
 
 out=$(probe android "$SK/profiles/android/PROFILE.md" "Bases with two or more subclasses")
-has   "patterns: Shape has two subclasses in one file" "$out" '^Shape subclasses= *2$'
+has   "patterns: Shape has two subclasses in one file (a factory returning Shape is not one)" "$out" '^Shape subclasses= *2$'
 
 out=$(probe android "$SK/profiles/android/platform.md" "GlobalScope|runBlocking")
 has   "global scope: SKIP reads the path, not the code" "$out" 'Sync\.kt:'
@@ -128,6 +136,11 @@ if [ ! -e "$D" ] && [ ! -L "$D" ]; then ok "uninstall link"; else bad "uninstall
 mkdir -p "$D"; echo mine > "$D/SKILL.md"
 inst --agent claude >/dev/null
 if grep -q mine "$D/SKILL.md"; then ok "foreign folder kept without --force"; else bad "foreign folder overwritten"; fi
+C="$W/clone"; mkdir -p "$C"; cp -R "$ROOT/install.sh" "$ROOT/skills" "$C/"   # a copy: the guard must not be tested on the real source
+HOME="$H" sh "$C/install.sh" --dir "$C/skills" --link --force >/dev/null 2>&1
+if [ ! -L "$C/skills/architecture-review" ] && [ -f "$C/skills/architecture-review/SKILL.md" ]; then ok "never replaces its own source"; else bad "--dir <checkout>/skills --link --force replaced the source"; fi
+HOME="$H" sh "$C/install.sh" --dir "$C/skills" --uninstall --force >/dev/null 2>&1
+if [ -f "$C/skills/architecture-review/SKILL.md" ]; then ok "never uninstalls its own source"; else bad "--uninstall --force removed the source"; fi
 
 echo "== install.sh --auto-update (stubbed uname, launchctl and crontab)"
 B="$W/bin"; mkdir -p "$B"
@@ -150,12 +163,14 @@ auto Darwin --agent claude --uninstall >/dev/null
 if [ ! -e "$P" ]; then ok "launchd: uninstall removes the plist"; else bad "launchd: plist left at $P"; fi
 has "launchd: job unloaded"      "$(tail -1 "$W/launchctl.log")" '^bootout gui/[0-9]+ '
 
-echo '0 1 * * * echo mine' > "$W/crontab"
+rm -f "$W/crontab"   # no crontab yet: the common first install
 auto Linux --agent claude --link --auto-update >/dev/null
-auto Linux --agent claude --link --auto-update >/dev/null
-tab=$(command cat "$W/crontab")
-has   "cron: pulls the checkout"    "$tab" "^0 9 \\* \\* \\* \".*git\" -C \"$ROOT\" pull -q --ff-only # architecture-review auto-update$"
-if [ "$(grep -c 'auto-update' <<<"$tab")" = 1 ]; then ok "cron: re-install keeps one line"; else bad "cron: duplicate lines"; fi
+tab=$(command cat "$W/crontab" 2>/dev/null)
+has   "cron: first schedule written"   "$tab" "^0 9 \\* \\* \\* \".*git\" -C \"$ROOT\" pull -q --ff-only # architecture-review auto-update$"
+auto Linux --agent claude --link --auto-update >/dev/null   # our line is the only one
+tab=$(command cat "$W/crontab" 2>/dev/null)
+if [ "$(grep -c 'auto-update' <<<"$tab")" = 1 ]; then ok "cron: re-install keeps exactly one line"; else bad "cron: $(grep -c 'auto-update' <<<"$tab") lines after re-install"; fi
+echo '0 1 * * * echo mine' >> "$W/crontab"
 has   "cron: --list shows it"       "$(auto Linux --list)" '^update +on \(crontab\)'
 auto Linux --agent claude --uninstall >/dev/null
 tab=$(command cat "$W/crontab")
