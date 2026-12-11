@@ -27,4 +27,4 @@ The profile's *Lens hooks* for granularity: which files write each persisted typ
 
 ## Candidate shape
 
-State the forces found on each side and the verdict: "Split X: volatility + extension consumer outweigh the shared-data integrator, handled by giving Y ownership of model M." A split with no named disintegrator, or a merge with no named integrator, is not a candidate.
+State the forces found on each side and the verdict: "Split X: volatility + extension consumer outweigh the shared-data integrator, handled by giving Y ownership of model M." A split with no named disintegrator, or a merge with no named integrator, is not a candidate, unless the walk states the force that overrides it (then name that force in the candidate).

@@ -20,7 +20,7 @@ Build the new deep module beside the old code (parallel change): its interface, 
 
 ### Step 3: migrate
 
-Move callers to the new interface in small batches (one feature, one screen, one call site family per step). After each batch: build all affected destinations, run the suite, shrink the ratchet baseline. Green before the next batch.
+Move callers to the new interface in small batches (one feature, one screen, one call site family per step). After each batch: build the affected destinations and shrink the ratchet baseline. Run the full suite at the end of the migration, after the contract step, and at every checkpoint the user asks for. Green before the next batch.
 
 ### Step 4: contract
 

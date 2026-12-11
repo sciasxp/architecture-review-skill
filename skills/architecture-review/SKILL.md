@@ -48,6 +48,8 @@ Then name the 2–3 **quality attributes** that matter most for this app, inferr
 
 Done when: the profile line is stated, and a scoped set of paths and 2–3 written scenarios exist.
 
+**Budget and stops.** State the run's own limits before scanning: how much of the repo is in scope and how much time or budget the run has. Two stops to avoid: stopping with a candidate that has no `file:line` evidence, and stopping before step 5's `Done when`. When the budget is tight, narrow the scope and say so, rather than dropping the gates.
+
 ### 3. Fit: identify what is already there
 
 Brownfield first. Before proposing anything, identify the architectural style(s) in use and the project's scale, following [ARCHITECTURE-FIT.md](ARCHITECTURE-FIT.md). The output is a **fit verdict**:
@@ -60,7 +62,7 @@ Done when: every top-level source area is assigned a style (or "mixed: X + Y"), 
 
 ### 4. Explore through the lenses
 
-Spawn a sub-agent to walk the scoped area (one per area when the scope is wide). Hand it VOCABULARY.md, the fit verdict, the scenarios, every file in [lenses/](lenses/), and the active profile's `PROFILE.md` (its *Source set* and *Lens hooks*) and `platform.md`:
+Walk the scoped area yourself, loading the lens files as you need them. Delegate to a sub-agent only when the area does not fit in one context or an independent second read is worth its cost; then hand it VOCABULARY.md, the fit verdict, the scenarios, the lens files that bear on that area, and the active profile's `PROFILE.md` (its *Source set* and *Lens hooks*) and `platform.md`:
 
 | Lens | File | Looks for |
 |---|---|---|
@@ -73,15 +75,15 @@ Spawn a sub-agent to walk the scoped area (one per area when the scope is wide).
 | Quality attributes | [lenses/quality-attributes.md](lenses/quality-attributes.md) | scenarios the current structure cannot meet |
 | Code | [lenses/code.md](lenses/code.md) | naming and readability *inside* a candidate (never a candidate on its own) |
 
-Each lens runs its generic probes plus the profile's hooks for that lens. Each candidate the sub-agent returns carries: the lens(es) that found it, evidence as `file:line`, the **deletion test** result, its **scale fit** (does the project's tier justify it?), and its **trade-off**: what gets better and what gets worse. A candidate with no cost listed is not finished.
+Each lens runs its generic probes plus the profile's hooks for that lens. Each candidate carries: the lens(es) that found it, evidence as `file:line`, the **deletion test** result, its **scale fit** (does the project's tier justify it?), and its **trade-off**: what gets better and what gets worse. A candidate with no cost listed is not finished.
 
-The sub-agent also returns **side findings**: bugs and risks met while reading (each with `file:line`), and doc drift, where `CLAUDE.md` / `AGENTS.md` / `docs/` / a code comment contradicts the code (each with the doc location and the code location).
+The walk also surfaces **side findings**: bugs and risks met while reading (each with `file:line`), and doc drift, where `CLAUDE.md` / `AGENTS.md` / `docs/` / a code comment contradicts the code (each with the doc location and the code location).
 
-Done when: every lens was applied to the scoped area and each returned zero or more candidates with all fields filled, plus its side findings. Drop candidates whose scale fit is "no": record them in the report's "Considered, not worth it at this size" list so they are not re-suggested.
+Done when: every lens that bears on the scoped area was applied (a lens that plainly does not apply to this app is skipped, and the report says which and why) and each returned zero or more candidates with all fields filled, plus its side findings. Drop candidates whose scale fit is "no": record them in the report's "Considered, not worth it at this size" list so they are not re-suggested.
 
 ### 5. Report
 
-Sub-agents can be wrong: before rendering, verify by reading the code the claims behind the top recommendation and every side finding. A claim still unverified is marked "unverified" in the report.
+A delegated read can be wrong: before rendering, verify by reading the code behind the claims of the top recommendation and every side finding. A claim still unverified is marked "unverified" in the report.
 
 Render the candidates as an offline HTML report in the bundled docsite layout following [REPORT.md](REPORT.md), verify it with the bundled checker, open it, and give the user its absolute path. Do NOT propose interfaces yet. Ask: "Which of these would you like to explore?"
 

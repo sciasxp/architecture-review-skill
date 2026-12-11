@@ -21,7 +21,7 @@ Build the model the figure draws, in the scratchpad (not the repo):
 - **Seams and their adapters**: for every interface or protocol, function-typed dependency or injected client, count the adapters in the tree, tests included.
 - **Owners**: what the profile's `platform.md` names: who creates the persistence stack, which types carry isolation or threading contracts, where platform conditionals sit.
 
-Spawn one sub-agent per area when the scope is wide. Hand it VOCABULARY.md, the fit result, the scenarios, every file in [lenses/](lenses/), the active profile's `PROFILE.md` and `platform.md`, and this file's [annotation catalogue](#annotation-catalogue); it returns nodes, edges and annotations, each with `file:line`.
+Walk the scoped area yourself, or delegate one sub-agent per area when the scope does not fit in one context. Hand it VOCABULARY.md, the fit result, the scenarios, the lens files that bear on that area, the active profile's `PROFILE.md` and `platform.md`, and this file's [annotation catalogue](#annotation-catalogue); it returns nodes, edges and annotations, each with `file:line`.
 
 ### 3. Annotate
 
