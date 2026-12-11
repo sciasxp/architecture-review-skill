@@ -21,7 +21,7 @@ Everything that depends on the stack (probes, styles, platform lens, fitness tem
 | `review` (default) | to improve the architecture | steps 1–8 below: candidates, grilling, refactor, lock-in | this file |
 | `map` | to see the architecture as it is today ("map", "draw", "diagram the current architecture", "desenhar a arquitetura atual") | read-only: an annotated diagram with attention points, solutions already applied, styles and refactor opportunities | [MAP.md](MAP.md) |
 
-If the request does not say, run `review`. A `map` opportunity the user picks continues in `review` at step 4, for that one seed.
+If the request does not say, run `review`. A `map` opportunity the user picks continues in `review` at step 4, for that one seed. When it finishes step 8, close the item in the map file per [MAP.md](MAP.md#closing-an-item).
 
 ## Process (`review` mode)
 

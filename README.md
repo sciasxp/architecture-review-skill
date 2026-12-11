@@ -20,7 +20,7 @@ Restart your agent and ask for the skill by name. In Claude Code:
 
 ```text
 /architecture-review        review: find what to improve, then do it
-/architecture-review map    map: draw the architecture as it is, change nothing
+/architecture-review map    map: draw the architecture as it is, change nothing; every item ships a prompt for a clean session
 ```
 
 Ask in any language: the report comes out in the conversation's language.

@@ -91,6 +91,29 @@ if (print.closedDetails) printProblems.push(`${print.closedDetails} details clos
 report.print = printProblems.length ? printProblems : 'ok';
 if (printProblems.length) fail = true;
 
+// Copy buttons: each .command holds a non-empty prompt, and its button puts exactly that text on the clipboard.
+{
+  const cctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const cpage = await cctx.newPage();
+  await cpage.goto(url);
+  const copyProblems = [];
+  const n = await cpage.locator('.command').count();
+  for (let i = 0; i < n; i++) {
+    const cmd = cpage.locator('.command').nth(i);
+    const text = ((await cmd.locator('pre').first().textContent().catch(() => '')) || '').trim();
+    if (text.length < 40) { copyProblems.push(`command ${i + 1}: prompt is empty or too short`); continue; }
+    if (!(await cmd.locator('button.copy').count())) { copyProblems.push(`command ${i + 1}: no copy button`); continue; }
+    try {
+      await cmd.locator('button.copy').click({ timeout: 3000 });
+      const got = await cpage.evaluate(() => navigator.clipboard.readText());
+      if (got.trim() !== text) copyProblems.push(`command ${i + 1}: clipboard differs from the prompt`);
+    } catch (e) { copyProblems.push(`command ${i + 1}: copy failed: ` + String(e.message || e).split('\n')[0]); }
+  }
+  await cctx.close();
+  report.copy = copyProblems.length ? copyProblems : (n ? 'ok' : 'none');
+  if (copyProblems.length) fail = true;
+}
+
 // Every nav link reaches an id.
 const statics = await page.evaluate(() => {
   const missing = [...document.querySelectorAll('nav a[href^="#"]')]

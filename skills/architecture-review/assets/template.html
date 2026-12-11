@@ -165,7 +165,7 @@ noscript p{border:1px solid var(--line);padding:12px;font-family:var(--ui);font-
  <div class="meta" data-fontes="PATH/TO/SOURCE.md SOURCE/DIRECTORY/"><span><b>Base:</b> <code>COMMIT</code></span><span><b>Updated:</b> DD Mon YYYY</span><span><b>Format:</b> offline HTML</span></div>
  <nav aria-label="Document navigation"><a href="#overview">Overview</a></nav>
 </header>
-<noscript><p>The diagrams and text work without JavaScript. The theme and print buttons need it.</p></noscript>
+<noscript><p>The diagrams and text work without JavaScript. The theme, print and copy buttons need it.</p></noscript>
 
 <section class="read" id="overview">
  <h2>Question the reader brings</h2>
@@ -203,6 +203,12 @@ noscript p{border:1px solid var(--line);padding:12px;font-family:var(--ui);font-
  var opened=[];window.addEventListener('beforeprint',function(){opened=Array.from(document.querySelectorAll('details')).filter(function(d){return !d.open;});opened.forEach(function(d){d.open=true;});});
  window.addEventListener('afterprint',function(){opened.forEach(function(d){d.open=false;});});
  $('print').addEventListener('click',function(){window.print();});
+ Array.prototype.forEach.call(document.querySelectorAll('.command .copy'),function(b){b.hidden=false;var label=b.textContent;b.addEventListener('click',function(){
+  var text=b.closest('.command').querySelector('pre').textContent.trim();
+  var done=function(){b.textContent=b.dataset.done||'Copied';setTimeout(function(){b.textContent=label;},1600);};
+  var fallback=function(){var t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){}document.body.removeChild(t);};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fallback);}else{fallback();}
+ });});
 })();
 </script>
 </body>

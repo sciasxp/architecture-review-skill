@@ -26,6 +26,22 @@ expect "template passes every check"      0 "$SK/assets/template.html"
 expect "broken page: overflow reported"   1 "$ROOT/tests/pages/broken.html" 'horizontal scroll'
 expect "broken page: no theme toggle"     1 "$ROOT/tests/pages/broken.html" 'no #theme toggle'
 expect "broken page: dead nav anchor"     1 "$ROOT/tests/pages/broken.html" 'anchor without id: missing'
+# copy buttons: fixtures are the template plus one prompt block (a real prompt, and an empty one)
+inject() { python3 - "$SK/assets/template.html" "$2" "$1" <<'PY'
+import sys
+t, text, out = sys.argv[1:4]
+s = open(t).read()
+blk = '<figure><div class="act"><div class="command"><div class="command-top"><span class="label">Prompt</span><button class="copy" hidden data-done="Copied">Copy</button></div><pre>%s</pre></div></div></figure>\n' % text
+marker = '<section class="read">\n <footer'
+assert s.count(marker) == 1
+open(out, 'w').write(s.replace(marker, blk + marker))
+PY
+}
+inject "$W/copy-ok.html" 'Context: repo X at abc123. Problem: A reaches B in Foo.swift:12. Goal: no import of B. Done when: build and tests pass.'
+inject "$W/copy-empty.html" ''
+expect "copy: button copies the prompt"   0 "$W/copy-ok.html" '"copy": "ok"'
+expect "copy: empty prompt is reported"   1 "$W/copy-empty.html" 'prompt is empty or too short'
+
 expect "missing file is a usage error"    2 "$W/nope.html" 'No such file'
 
 [ "$fail" = 0 ] && echo "all passed"

@@ -1,6 +1,6 @@
 # Map mode
 
-Draw the architecture **as it is today**, annotated with what the references already know: where it hurts, which of their solutions are already applied, which style each area follows, and small notes on refactor opportunities. Read-only: no code, ADR or glossary change. The output is one docsite page; a chosen opportunity can be handed to `review` mode afterwards.
+Draw the architecture **as it is today**, annotated with what the references already know: where it hurts, which of their solutions are already applied, which style each area follows, and small notes on refactor opportunities. Read-only: no code, ADR or glossary change. The output is one docsite page; every actionable item on it carries a prompt the user can paste into a clean session, and a chosen opportunity can also be handed to `review` mode.
 
 Same vocabulary as the review ([VOCABULARY.md](VOCABULARY.md)): **module**, **seam**, **adapter**, **bounded context**. The map shows what exists, so it never invents a seam; a protocol with one adapter is drawn as a module edge plus an annotation, not as a seam.
 
@@ -66,11 +66,11 @@ Done when: every card's roles have `file:line` read in the code, and every patte
 
 ### 4. Verify
 
-Same rule as review step 5: read the code behind every `A` marked `high`, every `S`, and the top three `R`. A claim still unverified carries `<span class="pill gap">unverified</span>` in its table row; an `S` cannot be unverified (an unverified solution is dropped).
+Same rule as review step 5: read the code behind every `A` marked `high`, every `S`, and the top three `R`. A claim still unverified carries `<span class="pill gap">unverified</span>` in its table row, and its action prompt opens with the step that verifies it; an `S` cannot be unverified (an unverified solution is dropped).
 
 ### 5. Render and hand off
 
-Render per [Page map](#page-map), verify with the checker (`scripts/verify.mjs`), open it, give the absolute path. The checker needs the `playwright` package and its Chromium: when they are missing, `npm i playwright && npx playwright install chromium` in a scratch folder and run the checker from there. Look at each figure's light and dark capture before handing it over: pin labels and box text overflow is the usual defect. Then ask: "Which opportunity would you like to take to review?" On a pick, continue the review at step 4 for that seed alone (no rescan of the area), then step 6 onward.
+Render per [Page map](#page-map), verify with the checker (`scripts/verify.mjs`), open it, give the absolute path. The checker needs the `playwright` package and its Chromium: when they are missing, `npm i playwright && npx playwright install chromium` in a scratch folder and run the checker from there. Look at each figure's light and dark capture before handing it over: pin labels and box text overflow is the usual defect. Then ask: "Which opportunity would you like to take to review?" On a pick, continue the review at step 4 for that seed alone (no rescan of the area), then step 6 onward. The user can instead copy the item's prompt from the `actions` section into a clean session.
 
 ## Annotation catalogue
 
@@ -115,7 +115,7 @@ Build it exactly like the review report: [REPORT.md](REPORT.md) `Build` steps 1�
 
 | `id` | `h2` | Component |
 |---|---|---|
-| — | header | As REPORT.md, with `.toolbar` mark `<repo> / architecture map`, `.eyebrow` `Architecture map · <profile(s)> · <scope> · <scale tier>`, `.lede` one sentence describing the architecture as it is, and the [map legend](#legend) after `nav`. In `data-fontes`, write a space inside a path as `%20`. Links: `today`, `map`, each `area-N`, `hotspots`, `migrations`, `rules`, `patterns`, `attention`, `solutions`, `opportunities`, `next` |
+| — | header | As REPORT.md, with `.toolbar` mark `<repo> / architecture map`, `.eyebrow` `Architecture map · <profile(s)> · <scope> · <scale tier>`, `.lede` one sentence describing the architecture as it is, and the [map legend](#legend) after `nav`. In `data-fontes`, write a space inside a path as `%20`. In `.meta` add `<b>Resolved:</b> 0 of N` (N = the actionable items) beside **Base**. Links: `today`, `map`, each `area-N`, `hotspots`, `migrations`, `rules`, `patterns`, `attention`, `solutions`, `opportunities`, `actions`, `next` |
 | `today` | What is there today? | `.compare-row` per top-level area: area + path, style and consistency, fit verdict pill (`Keep` / `Evolve` / `Migrate`). Then `.stats.row` with the scale-tier numbers |
 | `map` | What does it look like? | One overview `figure` (see below). Add one `figure` `area-N` per area with three or more pins in the tables (not only those drawn on the overview), titled by the area, drawn with the same conventions at type or module level |
 | `hotspots` | Where does change meet risk? | One `figure` with an `svg.dia` bar chart, one row per area sorted by file changes: a `rect.bar` whose length is the file-change count, the count at its end, the test ratio in a `text.tag` to the right, and the area's `A` pin IDs after it. Rows of the three *hot* areas use `rect.bar.hot`. Caption: the area where most changes, a low test ratio and `A` pins coincide |
@@ -125,9 +125,10 @@ Build it exactly like the review report: [REPORT.md](REPORT.md) `Build` steps 1�
 | `attention` | Where does it hurt? | `.scroll` > `table`: ID, `file:line`, one-line description, lens, severity pill (`high` → `.pill.gap`, `friction` → `.pill.spec`), "resolved by R*n*" or "standalone" |
 | `solutions` | What is already solved? | `.scroll` > `table`: ID, solution, where (`file:line`), reference file, the "counts when" evidence in one line |
 | `opportunities` | What could be refactored? | `.scroll` > `table`: ID, the note, lens, effort S/M/L, the `A` it resolves or the scenario it moves. Intro line: "Seeds, not candidates: no deletion test or trade-off yet." |
-| `next` | Where would a review start? | `.callout` naming the top one to three `R` (most `high` points resolved, cheapest first) with links to their rows, and the sentence that picking one continues in `review` mode |
+| `actions` | What can be handed off? | One `figure` of `.act` blocks, each with a copyable prompt for a clean session, then the `details.reference#close-out` block; see [Action prompts](#action-prompts) and [Closing an item](#closing-an-item). The one section that is copy material, not a figure |
+| `next` | Where would a review start? | `.callout` naming the top one to three `R` (most `high` points resolved, cheapest first) with links to their rows, and the sentence that picking one continues in `review` mode or, for a prompt, in a clean session (link to its `act-` block) |
 
-Omit `attention`, `solutions` or `opportunities` and its `nav` link when its list is empty; say so in the lede (for example "no attention points found").
+In the `attention` and `opportunities` tables the ID cell links to its `act-` block. Omit `attention`, `solutions` or `opportunities` and its `nav` link when its list is empty; say so in the lede (for example "no attention points found"). Omit `actions` and its link when there is nothing to hand off (no `R` and no standalone `A`).
 
 ### The overview figure
 
@@ -141,6 +142,70 @@ One `svg.dia` in a `figure.wide`, about 1240 units wide, as tall as needed, read
 - **Notes**: an `R` is drawn as a `rect.note` next to the area, at most two `text.s` lines and 12 words, joined to its box by a short `path.dash`. Draw the top three only; the others live in the table.
 - **Hot boxes**: the three *hot* areas get `rect.box.hot` on the overview, so change pressure reads before any table.
 - Each SVG carries `<title>` and `<desc>`; the `desc` states the architecture in words (areas, styles, the dependency direction, the pins that matter) so the figure reads without seeing it.
+
+## Action prompts
+
+One block per **actionable item**: every `R`, and every `A` that no `R` resolves ("standalone"). An `A` that an `R` resolves is not repeated: it goes into that `R`'s prompt as evidence. `S` pins are not actionable. Order: `high` `A`, then `R` in the order of `next`, then `friction` `A`.
+
+The prompt is pasted into a session that has none of this conversation, this page or the skill. So it must stand alone:
+
+- **Self-contained.** No "see the map", no pin IDs as references (`A3` means nothing there; the one exception is the Map field, where the ID is the key into the file), no "as discussed". Say the thing in core terms and give `file:line` for the evidence.
+- **Anchored.** It names the repo, the profile, the base commit and branch from the page's `.meta`, and tells the session to re-read the evidence first: the code may have moved since the base commit, and if the evidence no longer holds, to stop and say so.
+- **Bounded.** It names what is out of scope, so the session does not widen the change.
+- **Verifiable.** The done-when line names the real commands from the project's rules (build, the test target or filter, the grep or fitness test that proves the problem is gone), never "tests pass". It asks the session to report what ran and what was skipped.
+- **Plain text.** No markdown fence inside the block, no hex, no HTML; it lands in `pre` as it is, in the page's language (field labels translated, identifiers untouched).
+
+Fields, in this order, one short paragraph or list each (the first six stand alone; the seventh only closes the item in the map):
+
+1. **Context**: repo, profile, scale tier, base commit and branch; read `CLAUDE.md` / `AGENTS.md` and the ADRs first, they win over the prompt.
+2. **Problem**: what hurts, in core terms, with the evidence `file:line`s (for an `R`, the `A` evidence it resolves).
+3. **Goal**: the observable end state, one sentence.
+4. **Steps**: two to five, ordered, each small enough to keep the build green.
+5. **Out of scope**: what not to touch.
+6. **Done when**: the commands and the result each must give.
+7. **Map**: the absolute path of the map file and the item's ID: "When Done when has passed, open `<path>`, read its `#close-out` section and apply it to item `<ID>`. If the file is gone, say so and skip this step; do not recreate it."
+
+Two shapes:
+
+- **`A` (a bug, drift or friction with a known fix):** the steps are reproduce or pin the problem with a failing test or probe, fix it, rerun. A doc-drift `A` fixes the side that is wrong and says which. Unverified: step 1 verifies the claim, and "if it is false, stop and report".
+- **`R` (a seed):** it has no deletion test or trade-off yet, so the prompt does not ask for the change straight away. Steps: (1) re-read the evidence and run the deletion test on the candidate shape; (2) write the plan, with what gets better, what gets worse and the fitness rule that would hold it, and **stop for approval**; (3) after approval, expand → migrate → contract, green build and tests after each step, one commit per step following the project's commit rules. If the `architecture-review` skill is installed it may be used from step 1; the prompt does not depend on it.
+
+Markup, one per item inside a single `figure`; `id` is `act-` plus the item's ID; the button ships `hidden` and the template script shows it (without JavaScript the prompt stays selectable):
+
+```html
+<figure>
+ <div class="act" id="act-R1">
+  <h3>R1 · Collapse the review pipeline into one module <span class="pill same">seed</span> <span class="label">effort M</span></h3>
+  <p>One line: why this item, the `A` it resolves and the scenario it moves.</p>
+  <div class="command">
+   <div class="command-top"><span class="label">Prompt for a clean session</span><button class="copy" hidden data-done="Copied">Copy</button></div>
+   <pre>Context: …
+Problem: …
+Goal: …
+Steps: …
+Out of scope: …
+Done when: …
+Map: /tmp/architecture-map-….html, item R1: …</pre>
+  </div>
+ </div>
+ <details class="reference" id="close-out"><summary>How to close an item in this page</summary><div class="body">…the list from Closing an item…</div></details>
+</figure>
+```
+
+Pills: `R` → `.pill.same` "seed"; `A` high → `.pill.gap`; `A` friction → `.pill.spec`. Translate the button, its `data-done` and the label to the page's language.
+
+## Closing an item
+
+An item is **resolved** when its *Done when* commands ran and passed, shown by their output. Partial work is not resolved: say what is left. Whoever resolves it updates the map file, whether that is a clean session following an action prompt or this skill finishing a `review` that started from a seed (the map's path is then the one given in step 5). Closing never recomputes anything: it edits the page in place and keeps every ID, so no pin is renumbered.
+
+Write this list into the page as the `#close-out` block (in the page's language, class names untouched), because the session that closes the item has not read this file:
+
+1. **The item block** (`#act-<ID>`): add class `done` to the `.act`, replace its pill with `<span class="pill same">resolved</span>`, and add one line `Resolved <date> at <short sha>: <what changed in one sentence>`. Keep the prompt; it is dimmed, not deleted.
+2. **Every table row of the ID** (`attention`, `opportunities`, `rules`): class `done` on the `tr` and the resolved pill in the ID cell. An `A` that an `R` resolves closes together with that `R`. A `rules` row that was `broken` and the change makes true becomes `held`, linked to its `S`.
+3. **Every diagram** (the overview and each `area-N`): remove the item's pin (for an `R`, also the pins of the `A`s it resolves, its `rect.note` and the `path.dash` joining it). Then redraw what the change altered: a `.leak` edge that no longer exists is deleted; boxes that merged become one box; a new seam, adapter or `.deep` box is drawn by the diagram conventions, only where the code now supports it. When the change meets the "counts when" of an applied-solution row, add its `S` pin, its row in `solutions` and its `file:line`. Update the `title` and `desc` of each SVG that changed.
+4. **Measured numbers** (hot spots, migrations, scale tier, stats) stay as they were; add "measured at <base commit>" to their captions the first time an item is closed.
+5. **Summary**: update `.meta` (**Resolved**: n of N, **Updated**: date and the new short sha), drop resolved items from the `next` callout and name the next unresolved one, and say in the lede when none is left.
+6. **Verify**: run the checker (`scripts/verify.mjs` of the skill, or any Playwright check that loads the page in light, dark and 375 px) when available; otherwise say the page was not verified. Read the diagrams after editing: a removed pin must leave no orphan `path.dash` and no empty gap in a band.
 
 ## Diagram conventions
 
@@ -194,6 +259,9 @@ Append after REPORT.md's additions; tokens only:
 .patterns{display:grid;gap:18px}@media(min-width:900px){.patterns{grid-template-columns:1fr 1fr}}
 .patterns .card{border:1px solid var(--line);border-radius:12px;padding:14px 16px}.patterns h3{margin:0 0 8px;display:flex;gap:10px;align-items:center}
 .wide .patterns svg.dia{min-width:0}
+.act{padding:18px 0;border-top:1px solid var(--line)}.act:first-child{padding-top:0;border-top:0}.act:last-child{padding-bottom:0}
+.act h3{margin:0 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.act p{margin:0 0 8px}
+.act.done h3{color:var(--muted)}.act.done .command{opacity:.55}tr.done td{color:var(--muted)}tr.done td:first-child a{text-decoration:line-through}
 .legend svg.dia{min-width:0;width:20px;height:20px;display:inline-block;vertical-align:-5px;margin-right:6px}
 figure.wide{--wide:min(1320px,calc(100vw - 36px));width:var(--wide);margin-inline:calc((100% - var(--wide))/2)}
 .wide svg.dia{min-width:1040px}
