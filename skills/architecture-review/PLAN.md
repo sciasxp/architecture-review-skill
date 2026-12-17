@@ -42,7 +42,7 @@ Order the items into **waves**. Each wave is a set of items that can land in any
 
 Write each wave's **done when** as the commands from the project's rules (build per destination, the suite, the fitness tests) and the result each must give.
 
-Done when: every item sits in one wave, no item precedes one it depends on, and every wave has its done-when.
+Done when: every item sits in one wave, no item precedes one it depends on, and every wave has its done-when. A short roadmap is a result, not a failure: when the fit verdict is *Keep* and the ADRs already hold the big decisions, one wave of two items is the honest plan, and *not-worth-it* records what was weighed.
 
 ### 4. Verify
 
@@ -62,7 +62,7 @@ Build it like the review report: [REPORT.md](REPORT.md) `Build` steps 1–5, its
 | `today` | What is there today? | As REPORT.md |
 | `matters` | What matters for this app? | As REPORT.md |
 | `urgent` | What cannot wait? | Wave 0: `.callout.risk`, one line per fix item, linked to its `act-` block. Omit with its `nav` link when wave 0 is empty |
-| `boundaries` | Where does untrusted input enter? | One `figure.wide`: the areas as `rect.box`, each untrusted source (another app, the network, the user's files, a WebView) as `rect.box.ext` outside them, and one edge per crossing: `path.dash` through a validating adapter, `.leak` where input reaches rules or storage unchecked, with its `A`-style pin. Caption: how many crossings are unchecked. Omit when the security lens found no crossing, and say so in the lede |
+| `boundaries` | Where does untrusted input enter? | One `figure.wide`: the areas as `rect.box`, each untrusted source (another app, the network, the user's files, a WebView) as `rect.box.ext` outside them, and one edge per crossing: `path.dash` through a validating adapter, `.leak` where input reaches rules or storage unchecked, with its `A`-style pin. Caption: how many crossings are unchecked. Below it, a `.scroll` > `table` of its pins: ID, `file:line`, what, severity or `applied` pill, the `act-` link of the item that resolves it. Omit when the security lens found no crossing, and say so in the lede |
 | `roadmap` | In what order? | One `figure.wide`: one `rect.band` column per wave, labelled `Wave W` in `text.m`; one `rect.box` per item inside its band, ID and title in `text.t`, effort and lens in `text.tag`; dependency arrows as `path.ln` between items. Below it, a `.scroll` > `table`: wave, items, what the wave leaves true, its done-when |
 | `item-N` | one per candidate, titled by the deepening | REPORT.md's [candidate section](REPORT.md#candidate-section), plus a `.label` row `Wave W · effort M · depends on P2` and a **Risk** line in the gate grid |
 | `not-worth-it` | What was considered and left out? | As REPORT.md |

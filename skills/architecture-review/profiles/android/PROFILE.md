@@ -95,10 +95,10 @@ Scale caveats: in a small single-module app, ViewModels calling a repository tha
 
 ```bash
 # Security: manifest and network-config flags, external entry points, keystore owners, tokens in preferences, network clients (file:line only)
-grep -rnE 'android:(exported|usesCleartextTraffic|allowBackup|debuggable)="true"|cleartextTrafficPermitted="true"' --include='*.xml' . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
-grep -rnE 'addJavascriptInterface|@JavascriptInterface|get(String|Parcelable|Serializable)Extra|intent\.data\b|getQueryParameter' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rnE 'android:(exported|usesCleartextTraffic|allowBackup|debuggable)="true"|cleartextTrafficPermitted="true"' --include='*.xml' . | grep -vE "^[^:]*$SKIP" | grep -vE '^[^:]*:[0-9]+:[[:space:]]*(//|/?\*|#)' | cut -d: -f1-2
+grep -rnE 'addJavascriptInterface|@JavascriptInterface|get(String|Parcelable|Serializable)Extra|intent\.data\b|getQueryParameter' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | grep -vE '^[^:]*:[0-9]+:[[:space:]]*(//|/?\*|#)' | cut -d: -f1-2
 grep -rlE 'AndroidKeyStore|KeyGenParameterSpec|MasterKey|Cipher\.getInstance' "${INC[@]}" . | grep -vE "$SKIP"
-grep -rniE '(putString|putStringSet|stringPreferencesKey)\([^)]*(token|password|secret|api_?key|session)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rniE '(putString|putStringSet|stringPreferencesKey)\([^)]*(token|password|secret|api_?key|session)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | grep -vE '^[^:]*:[0-9]+:[[:space:]]*(//|/?\*|#)' | cut -d: -f1-2
 grep -rlE 'OkHttpClient(\.Builder)?\(|Retrofit\.Builder\(' "${INC[@]}" . | grep -vE "$SKIP"
 ```
 

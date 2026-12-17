@@ -26,23 +26,23 @@ The profile's *Lens hooks* name the stack's entry points, stores and flags.
 
 ```bash
 # Secret-shaped literals and key material: file:line only, never the value
-grep -rniE '(api[_-]?key|secret|token|passw(or)?d|private[_-]?key)[A-Za-z0-9_]*["'\'']?[[:space:]]*[:=][[:space:]]*["'\''][^"'\'' ]{12,}' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rniE '(api[_-]?key|secret|token|passw(or)?d|private[_-]?key)([_-][A-Za-z0-9]+)*["'\'']?[[:space:]]*[:=][[:space:]]*["'\''][^"'\'' ]{12,}' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
 git ls-files | grep -vE "$SKIP" | grep -iE '(^|/)(\.env(\.[a-z]+)?|[^/]*\.(pem|p12|p8|jks|keystore))$' | grep -viE '\.env\.(example|sample|template)$'
 git grep -lE -- '-----BEGIN [A-Z ]*PRIVATE KEY-----' | grep -vE "$SKIP"
 # Cleartext endpoints (local hosts and XML namespaces dropped)
-grep -rnE 'http://[A-Za-z0-9]' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | grep -vE 'http://(localhost|127\.0\.0\.1|10\.0\.2\.2|0\.0\.0\.0|schemas\.|www\.w3\.org|ns\.adobe\.com)' | cut -d: -f1-2
+grep -rnE 'http://[A-Za-z0-9]' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | grep -vE 'http://(localhost|127\.0\.0\.1|10\.0\.2\.2|0\.0\.0\.0|schemas\.|www\.w3\.org|ns\.adobe\.com)' | grep -vE '^[^:]*:[0-9]+:[[:space:]]*(//|/?\*|#)' | cut -d: -f1-2
 # Sensitive values near a log call
-grep -rniE '(print|println|NSLog|os_log|logger\.|Log\.[dviwe]|console\.log|log\.(debug|info|warn|error))\(.*(token|password|secret|authorization|cookie)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rniE '(print|println|NSLog|os_log|logger\.|Log\.[dviwe]|console\.log|log\.(debug|info|warn|error))\(.*(token|password|secret|authorization|cookie)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | grep -vE '^[^:]*:[0-9]+:[[:space:]]*(//|/?\*|#)' | cut -d: -f1-2
 # Spread of auth checks: files per check (one owner is the goal)
 grep -rloiE '\b(isAuthenticated|isLoggedIn|isSignedIn|hasPermission|requireAuth|authorize|canAccess)\b' "${INC[@]}" . | grep -vE "$SKIP" | wc -l
 # Weak primitives and query strings built by concatenation
-grep -rnE '\bMD5\b|SHA-?1\b|\bDES\b|/ECB/|Insecure\.(MD5|SHA1)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
-grep -rniE '"(select|insert|update|delete) [^"]*"[[:space:]]*\+|(rawQuery|execSQL|executeQuery)\([^)]*\+' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rnE '\bMD5\b|SHA-?1\b|\bDES\b|/ECB/|Insecure\.(MD5|SHA1)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | grep -vE '^[^:]*:[0-9]+:[[:space:]]*(//|/?\*|#)' | cut -d: -f1-2
+grep -rniE '"(select|insert|update|delete) [^"]*"[[:space:]]*\+|(rawQuery|execSQL|executeQuery)\([^)]*\+' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | grep -vE '^[^:]*:[0-9]+:[[:space:]]*(//|/?\*|#)' | cut -d: -f1-2
 # Lockfiles present (compare with the manifests the detect step found)
 git ls-files | grep -E '(^|/)(Package\.resolved|Podfile\.lock|gradle\.lockfile|libs\.versions\.toml|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|uv\.lock|Cargo\.lock|go\.sum|Gemfile\.lock|pubspec\.lock)$' | grep -vE "$SKIP"
 ```
 
-Hits are leads: read every one before it becomes a finding. A test fixture, a placeholder or a public client id is not a secret; say why it was dropped.
+Hits are leads: read every one before it becomes a finding. A test fixture, a placeholder, a public client id or a storage key's name (`"cost.promptTokens"`) is not a secret; say why it was dropped. The other probes drop comment lines; the secret probe does not, because a secret in a comment is still a secret.
 
 ## Severity
 

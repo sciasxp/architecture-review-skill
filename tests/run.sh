@@ -134,12 +134,15 @@ has   "logs: token near a log call"                  "$out" '^\./Sources/Sec/Log
 has   "crypto: weak primitive"                       "$out" '^\./Sources/Sec/Weak\.swift:1$'
 has   "injection: query built by concatenation"      "$out" '^\./Sources/Sec/Query\.swift:1$'
 has   "lockfiles: Package.resolved listed"           "$out" '^Package\.resolved$'
+lacks "secrets: a storage key's name is not one"     "$out" 'Keys\.swift'
+has   "secrets: a commented secret is still found"   "$out" '^\./Sources/Sec/OldKey\.swift:1$'
 
 out=$(probe apple "$SK/profiles/apple/PROFILE.md" "Security: external entry points")
 has   "apple security: URL entry point"              "$out" '^\./Sources/Sec/DeepLink\.swift:1$'
 has   "apple security: keychain owner"               "$out" '^\./Sources/Sec/Keychain\.swift$'
 has   "apple security: token in defaults"            "$out" '^\./Sources/Sec/Session\.swift:1$'
 has   "apple security: ATS exception"                "$out" '^\./Sources/Sec/Info\.plist$'
+lacks "apple security: doc comments dropped"        "$out" 'Keys\.swift'
 
 out=$(probe android "$SK/profiles/android/PROFILE.md" "Security: manifest")
 has   "android security: cleartext flag"             "$out" 'AndroidManifest\.xml:2$'

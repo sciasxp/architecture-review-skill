@@ -94,9 +94,9 @@ Scale caveats: in a small SwiftUI-native app, views importing SwiftData is the a
 
 ```bash
 # Security: external entry points, keychain owners, tokens in defaults, ATS exceptions, privacy manifests (file:line only)
-grep -rnE 'onOpenURL|onContinueUserActivity|open url: URL|continue userActivity|WKScriptMessageHandler|NSXPCConnection' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rnE 'onOpenURL|onContinueUserActivity|open url: URL|continue userActivity|WKScriptMessageHandler|NSXPCConnection' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | grep -vE '^[^:]*:[0-9]+:[[:space:]]*(//|/?\*|#)' | cut -d: -f1-2
 grep -rlE 'SecItem(Add|Update|CopyMatching|Delete)|kSecClass' "${INC[@]}" . | grep -vE "$SKIP"
-grep -rniE '(UserDefaults|@AppStorage)[^/]*(token|password|secret|api_?key|session)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rniE '(UserDefaults|@AppStorage)[^/]*(token|password|secret|api_?key|session)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | grep -vE '^[^:]*:[0-9]+:[[:space:]]*(//|/?\*|#)' | cut -d: -f1-2
 grep -rlE 'NSAllowsArbitraryLoads|NSExceptionAllowsInsecureHTTPLoads' --include='*.plist' --include='project.yml' --include='Project.swift' --include='project.pbxproj' . | grep -vE "$SKIP"
 find . -name PrivacyInfo.xcprivacy -not -path '*/.build/*' -not -path '*/Pods/*' -not -path '*/DerivedData/*'
 ```
