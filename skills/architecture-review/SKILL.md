@@ -48,7 +48,7 @@ Then name the 2–3 **quality attributes** that matter most for this app, inferr
 
 Done when: the profile line is stated, and a scoped set of paths and 2–3 written scenarios exist.
 
-**Budget and stops.** State the run's own limits before scanning: how much of the repo is in scope and how much time or budget the run has. Two stops to avoid: stopping with a candidate that has no `file:line` evidence, and stopping before step 5's `Done when`. When the budget is tight, narrow the scope and say so, rather than dropping the gates.
+**Budget and stops.** State the scoped paths before scanning. Use only a time or budget limit stated by the user or exposed by the harness; if neither is available, say it is unknown rather than guessing. If a known limit is tight, narrow the scope and say so; do not drop the evidence or completion gates. Do not stop with a candidate lacking `file:line` evidence or before the report verification gate in [REPORT.md](REPORT.md#build) passes: the checker exits 0 and captures are legible. If Playwright is unavailable, report that instead of claiming verification.
 
 ### 3. Fit: identify what is already there
 
@@ -102,7 +102,7 @@ Done when: a written **migration plan** exists: ordered steps, each small enough
 
 ### 7. Refactor
 
-Execute the approved plan following [REFACTOR.md](REFACTOR.md): fitness function first, then expand → migrate → contract, green build and tests after every step, a checkpoint after every step.
+Execute the approved plan following [REFACTOR.md](REFACTOR.md): fitness function first, then expand → migrate → contract. Keep affected builds and focused tests green after each step; run the full suite at lock-in. Give a checkpoint after every step.
 
 ### 8. Lock in
 

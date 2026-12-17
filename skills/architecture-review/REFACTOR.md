@@ -1,6 +1,6 @@
 # Refactor execution
 
-Executes the approved migration plan as a sequence of **tracer-bullet** steps: each one small, each one leaving the build and the suite green, each one ending in a checkpoint. Behaviour is preserved throughout; a refactor that changes what the app does is out of scope and goes back to the user.
+Executes the approved migration plan as a sequence of **tracer-bullet** steps: each one small, each one keeping affected builds and focused tests green, each one ending in a checkpoint. Run the full build and suite at lock-in after contract. Behaviour is preserved throughout; a refactor that changes what the app does is out of scope and goes back to the user.
 
 ## Before the first step
 
@@ -16,15 +16,15 @@ Add the rule from the plan using [FITNESS.md](FITNESS.md). Run it. It must be **
 
 ### Step 2: expand
 
-Build the new deep module beside the old code (parallel change): its interface, its implementation, its adapters (prod + test). Write tests at the new interface, test-first where the `tdd` skill is installed. Nothing calls it yet. Build + tests green.
+Build the new deep module beside the old code (parallel change): its interface, its implementation, its adapters (prod + test). Write tests at the new interface, test-first where the `tdd` skill is installed. Nothing calls it yet. Build + focused tests green.
 
 ### Step 3: migrate
 
-Move callers to the new interface in small batches (one feature, one screen, one call site family per step). After each batch: build the affected destinations and shrink the ratchet baseline. Run the full suite at the end of the migration, after the contract step, and at every checkpoint the user asks for. Green before the next batch.
+Move callers to the new interface in small batches (one feature, one screen, one call site family per step). After each batch: build the affected destinations, run focused tests for the moved callers, and shrink the ratchet baseline. Project rules or the user can require a full suite sooner; otherwise reserve it for lock-in after contract. Green before the next batch.
 
 ### Step 4: contract
 
-Delete the old path: the pass-throughs, the duplicated knowledge, and the tests that reached past the old interface (replace them with tests at the new interface; do not layer new tests on top of old ones). Apply the code-lens notes from the candidate card. Fix the report's doc-drift entries that touch the refactored area. The fitness rule goes green; an emptied ratchet becomes a plain rule.
+Delete the old path: the pass-throughs, the duplicated knowledge, and the tests that reached past the old interface (replace them with tests at the new interface; do not layer new tests on top of old ones). Apply the code-lens notes from the candidate card. Fix the report's doc-drift entries that touch the refactored area. The fitness rule goes green; an emptied ratchet becomes a plain rule. Run the full build and suite across every affected destination; this is the lock-in run.
 
 ### Checkpoint after every step
 
