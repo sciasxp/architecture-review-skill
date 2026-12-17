@@ -21,6 +21,7 @@ Restart your agent and ask for the skill by name. In Claude Code:
 ```text
 /architecture-review        review: find what to improve, then do it
 /architecture-review map    map: draw the architecture as it is, change nothing; every item ships a prompt for a clean session
+/architecture-review plan   plan: order every refactor, architecture and security, into waves; change nothing; every item ships a prompt
 ```
 
 Ask in any language: the report comes out in the conversation's language.
@@ -136,9 +137,10 @@ Restart the agent afterwards: skills load at startup.
 skills/architecture-review/
   SKILL.md        entry point: the review steps
   MAP.md          map mode
+  PLAN.md         plan mode
   PROFILES.md     how stacks are detected, and the profile contract
   profiles/       apple, android: probes, styles, platform lens, fitness test templates
-  lenses/         stack-neutral lenses: depth, domain, dependencies, change, ...
+  lenses/         stack-neutral lenses: depth, domain, dependencies, change, security, ...
   assets/ scripts/ references/   report template, page checker, component catalogue
 ```
 

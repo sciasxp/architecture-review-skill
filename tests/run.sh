@@ -39,6 +39,9 @@ lacks() { if grep -qE "$3" <<<"$2"; then bad "$1: a line matches /$3/"; printf '
 
 # --- fixture repo: three commits; vendored and test files change alongside the app
 cp -R "$ROOT/tests/fixture" "$W/repo"
+# Secret-looking files are written here, not committed, so the skill's own repo holds none
+printf 'API_KEY=FAKE_ENV_0123456789\n' > "$W/repo/.env"
+mkdir -p "$W/repo/keys" && printf -- '-----BEGIN %s PRIVATE KEY-----\nFAKE\n' RSA > "$W/repo/keys/dev.pem"
 (
   cd "$W/repo" || exit 1
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
@@ -116,6 +119,35 @@ has   "patterns: Shape has two subclasses in one file (a factory returning Shape
 
 out=$(probe android "$SK/profiles/android/platform.md" "GlobalScope|runBlocking")
 has   "global scope: SKIP reads the path, not the code" "$out" 'Sync\.kt:'
+
+echo "== security"
+out=$(probe apple "$SK/lenses/security.md" "Secret-shaped literals")
+has   "secrets: literal found by file:line"          "$out" '^\./Sources/Sec/Secrets\.swift:1$'
+lacks "secrets: no value is ever printed"            "$out" 'FAKE_'
+lacks "secrets: vendored file skipped"               "$out" 'Pods/'
+has   "secrets: committed .env found"                "$out" '^\.env$'
+lacks "secrets: .env.example is not a secret"        "$out" 'env\.example'
+has   "secrets: private key material found"          "$out" '^keys/dev\.pem$'
+has   "cleartext: remote http endpoint"              "$out" '^\./Sources/Sec/Net\.swift:1$'
+lacks "cleartext: localhost and namespaces dropped"  "$out" 'Local\.swift'
+has   "logs: token near a log call"                  "$out" '^\./Sources/Sec/Logging\.swift:1$'
+has   "crypto: weak primitive"                       "$out" '^\./Sources/Sec/Weak\.swift:1$'
+has   "injection: query built by concatenation"      "$out" '^\./Sources/Sec/Query\.swift:1$'
+has   "lockfiles: Package.resolved listed"           "$out" '^Package\.resolved$'
+
+out=$(probe apple "$SK/profiles/apple/PROFILE.md" "Security: external entry points")
+has   "apple security: URL entry point"              "$out" '^\./Sources/Sec/DeepLink\.swift:1$'
+has   "apple security: keychain owner"               "$out" '^\./Sources/Sec/Keychain\.swift$'
+has   "apple security: token in defaults"            "$out" '^\./Sources/Sec/Session\.swift:1$'
+has   "apple security: ATS exception"                "$out" '^\./Sources/Sec/Info\.plist$'
+
+out=$(probe android "$SK/profiles/android/PROFILE.md" "Security: manifest")
+has   "android security: cleartext flag"             "$out" 'AndroidManifest\.xml:2$'
+has   "android security: exported component"         "$out" 'AndroidManifest\.xml:3$'
+has   "android security: token in preferences"       "$out" '^\./app/src/main/kotlin/Auth\.kt:1$'
+has   "android security: intent extra"               "$out" '^\./app/src/main/kotlin/Auth\.kt:2$'
+has   "android security: network client builder"     "$out" '^\./app/src/main/kotlin/Auth\.kt$'
+lacks "android security: generated code skipped"     "$out" 'generated'
 
 echo "== install.sh"
 H="$W/home"; mkdir -p "$H/.claude"

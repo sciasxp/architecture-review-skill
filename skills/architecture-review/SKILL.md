@@ -1,6 +1,6 @@
 ---
 name: architecture-review
-description: Review a codebase's architecture on any stack, through profiles detected from the repo (apple: Swift/iOS/macOS; android: Kotlin/Java; others fall back to a generic profile): identify the styles already in use, size the target to the project, report deepening candidates as a visual HTML report, grill the chosen one, then execute the refactor and lock it in with fitness functions. A second mode, map, draws the current architecture as an annotated diagram (attention points, solutions already applied, styles, refactor opportunities) without changing code.
+description: Review a codebase's architecture on any stack, through profiles detected from the repo (apple: Swift/iOS/macOS; android: Kotlin/Java; others fall back to a generic profile): identify the styles already in use, size the target to the project, report deepening candidates as a visual HTML report, grill the chosen one, then execute the refactor and lock it in with fitness functions. A second mode, map, draws the current architecture as an annotated diagram (attention points, solutions already applied, styles, refactor opportunities) without changing code. A third mode, plan, orders every refactor the app needs, in architecture and security (OWASP MASVS/ASVS), into a roadmap of waves with a prompt per item, without changing code.
 disable-model-invocation: true
 ---
 
@@ -20,8 +20,9 @@ Everything that depends on the stack (probes, styles, platform lens, fitness tem
 |---|---|---|---|
 | `review` (default) | to improve the architecture | steps 1–8 below: candidates, grilling, refactor, lock-in | this file |
 | `map` | to see the architecture as it is today ("map", "draw", "diagram the current architecture", "desenhar a arquitetura atual") | read-only: an annotated diagram with attention points, solutions already applied, styles and refactor opportunities | [MAP.md](MAP.md) |
+| `plan` | a refactoring roadmap for the whole app, architecture and security together ("plan the refactors", "refactor roadmap", "planejar as refatorações") | read-only: every candidate with its full fields, security fixes first, ordered into waves that each leave the build green, a prompt per item | [PLAN.md](PLAN.md) |
 
-If the request does not say, run `review`. A `map` opportunity the user picks continues in `review` at step 4, for that one seed. When it finishes step 8, close the item in the map file per [MAP.md](MAP.md#closing-an-item).
+If the request does not say, run `review`. A `map` opportunity the user picks continues in `review` at step 4, for that one seed. When it finishes step 8, close the item in the map file per [MAP.md](MAP.md#closing-an-item). A `plan` candidate the user picks continues at step 6 (its step-4 fields are complete), and is closed in the plan file the same way.
 
 ## Process (`review` mode)
 
@@ -73,6 +74,7 @@ Walk the scoped area yourself, loading the lens files as you need them. Delegate
 | Change | [lenses/change.md](lenses/change.md) | orthogonality, knowledge duplication, reversibility, broken windows |
 | Granularity | [lenses/granularity.md](lenses/granularity.md) | modules to split or merge, data ownership |
 | Quality attributes | [lenses/quality-attributes.md](lenses/quality-attributes.md) | scenarios the current structure cannot meet |
+| Security | [lenses/security.md](lenses/security.md) | trust boundaries crossed unchecked, security policy spread over call sites, secrets and sensitive data without an owner (never copy a secret's value) |
 | Code | [lenses/code.md](lenses/code.md) | naming and readability *inside* a candidate (never a candidate on its own) |
 
 Each lens runs its generic probes plus the profile's hooks for that lens. Each candidate carries: the lens(es) that found it, evidence as `file:line`, the **deletion test** result, its **scale fit** (does the project's tier justify it?), and its **trade-off**: what gets better and what gets worse. A candidate with no cost listed is not finished.

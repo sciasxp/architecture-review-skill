@@ -71,6 +71,7 @@ The platform lens is [platform.md](platform.md).
 | dependencies | `SwiftUI`, `UIKit`, `AppKit`, `SwiftData`, `CoreData` or a networking SDK imported where rules live; rules creating `URLSession`, `ModelContainer`, `UserDefaults.standard`; domain types gaining a `Color`/`View` conformance or `@Model` | imports per folder and `.shared` reads, below |
 | granularity | several modules saving the same `@Model` type; main and background contexts mutating the same records; shared transaction = one `ModelContext.save()` | files that write models, below |
 | change | force unwraps, `// swiftlint:disable`, disabled tests in a hot spot | generic TODO probe |
+| security | external entry points (`onOpenURL`, `application(_:open:options:)`, `continue userActivity`, `WKScriptMessageHandler`, `NSXPCConnection`) parsed in several places; tokens in `UserDefaults` or `@AppStorage`; `SecItem*` calls spread over features instead of one keychain owner; ATS exceptions (`NSAllowsArbitraryLoads`, `NSExceptionAllowsInsecureHTTPLoads`); sensitive files written without `.completeFileProtection`; required-reason APIs with no `PrivacyInfo.xcprivacy` | security probes, below |
 
 ```bash
 # Protocols with one conformer or none (hypothetical seams); a conformer that is a test fake makes it real. None: unused, or conformed outside the scan.
@@ -91,6 +92,17 @@ grep -rnE '\.(insert|delete)\(|\.save\(\)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP
 
 Scale caveats: in a small SwiftUI-native app, views importing SwiftData is the architecture, and `@Model` types are the model; flag them only where real rules exist and a test or second consumer is blocked.
 
+```bash
+# Security: external entry points, keychain owners, tokens in defaults, ATS exceptions, privacy manifests (file:line only)
+grep -rnE 'onOpenURL|onContinueUserActivity|open url: URL|continue userActivity|WKScriptMessageHandler|NSXPCConnection' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rlE 'SecItem(Add|Update|CopyMatching|Delete)|kSecClass' "${INC[@]}" . | grep -vE "$SKIP"
+grep -rniE '(UserDefaults|@AppStorage)[^/]*(token|password|secret|api_?key|session)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rlE 'NSAllowsArbitraryLoads|NSExceptionAllowsInsecureHTTPLoads' --include='*.plist' --include='project.yml' --include='Project.swift' --include='project.pbxproj' . | grep -vE "$SKIP"
+find . -name PrivacyInfo.xcprivacy -not -path '*/.build/*' -not -path '*/Pods/*' -not -path '*/DerivedData/*'
+```
+
+An ATS key is a lead: read its value and its domain. A keychain wrapper with one owner is the applied solution below, not a finding.
+
 ## Applied solutions
 
 Rows added to MAP.md's catalogue:
@@ -101,6 +113,8 @@ Rows added to MAP.md's catalogue:
 | **Single persistence owner** | [platform.md](platform.md) | `ModelContainer(` / `NSPersistentContainer` creation sites | one creation site; background work uses its own context |
 | **Platform shell** | [platform.md](platform.md) | `#if os(` / `canImport(` distribution | shared core free of conditionals; the conditionals sit in thin per-platform shells |
 | **Access control as interface** | [platform.md](platform.md), FITNESS.md interface budget | `package` / `private` use, exported declaration count | implementation is hidden; the exported surface is small against the module's size |
+| **Single keychain owner** | [lenses/security.md](../../lenses/security.md) | `SecItem*` call sites | one module calls the keychain API; features ask it for what they need |
+| **Validated entry point** | [lenses/security.md](../../lenses/security.md) | URL, user-activity and script-message handlers | each external entry point parses into a typed value (a route enum, a validated struct) before any rule sees it |
 
 ## Fitness
 

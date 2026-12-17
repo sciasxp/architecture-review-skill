@@ -1,0 +1,1 @@
+let vendorToken = "FAKE_VENDORED_0123456789"

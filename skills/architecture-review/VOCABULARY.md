@@ -31,6 +31,9 @@ One language for every candidate, plan, report and ADR. The deep-module terms ar
 | **Trade-off** | The Hard Parts | Every candidate lists what improves and what degrades. There are no best practices, only least-worst options in context. |
 | **Fitness function** | Building Evolutionary Architectures | An executable check that an architectural characteristic still holds (here: a test in the project's own suite). |
 | **Ratchet** | Building Evolutionary Architectures | A fitness function with a baseline of known violations that may only shrink. |
+| **Trust boundary** | OWASP | Where data crosses from a source the app does not control (user, network, another app, a file) into code that trusts it. The seam where validation belongs. |
+| **Attack surface** | OWASP | The sum of a module's trust boundaries: every entry point untrusted input can reach. Shrinking it is a depth gain. |
+| **Sensitive data** | OWASP MASVS | Credentials, tokens, keys and personal data. Each kind has one owning module that decides where and how it is stored. |
 | **Penthouse / engine room** | The Software Architect Elevator | The report's two altitudes: the decision summary (cost, risk, options) and the code-level evidence. |
 
 ## Rulings where the books conflict
@@ -49,6 +52,6 @@ Use the core words exactly. When the project's own architecture names something 
 
 - "component", "service", "unit" → **module**
 - "API", "signature" → **interface**
-- "boundary" → **seam** (code-level) or **bounded context** (domain-level); pick the one meant
+- "boundary" → **seam** (code-level) or **bounded context** (domain-level); pick the one meant. **Trust boundary** is the one exception, kept whole
 - "layer" → keep only when naming a style's own part in the fit section ("Clean's data layer"); elsewhere say **module** or **seam**
 - "easier to maintain", "cleaner" → name the actual gain: **locality**, **leverage**, a scenario's measure

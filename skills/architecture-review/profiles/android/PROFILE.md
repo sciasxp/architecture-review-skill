@@ -71,6 +71,7 @@ The platform lens is [platform.md](platform.md).
 | dependencies | `android.*` / `androidx.*` imports where rules live; rules creating `Retrofit`, `Room.databaseBuilder`, `OkHttpClient`, `SharedPreferences`; Kotlin `object` singletons and `lateinit var instance` holders read from rules; Koin `get()` inside rules (service locator) | imports per module and singletons, below |
 | granularity | several modules writing the same table or DataStore file; DAOs called from ViewModels and from workers with no single owner; shared transaction = one `@Transaction` / `withTransaction` | DAO writers, below |
 | change | `!!`, `@Suppress`, `//noinspection`, `@Ignore`d tests, a growing `lint-baseline.xml` in a hot spot | generic TODO probe |
+| security | exported components without `android:permission`; intent extras and `intent.data` read in several screens instead of one parser; `addJavascriptInterface` / `@JavascriptInterface`; tokens in `SharedPreferences` or DataStore unencrypted; `usesCleartextTraffic="true"` or `cleartextTrafficPermitted="true"`; `allowBackup="true"` beside sensitive stores; `debuggable="true"` in a manifest; `OkHttpClient` / `Retrofit` built in several modules | security probes, below |
 
 ```bash
 # Interfaces with one implementation or none (hypothetical seams); a test fake or a @TestInstallIn replacement makes it real. None: unused, or implemented outside the scan.
@@ -92,6 +93,17 @@ grep -rnE '@(Insert|Update|Delete|Upsert)\b|@Query\("(INSERT|UPDATE|DELETE)' "${
 
 Scale caveats: in a small single-module app, ViewModels calling a repository that wraps Room directly is the architecture; Room entities as the model are fine where the domain is CRUD.
 
+```bash
+# Security: manifest and network-config flags, external entry points, keystore owners, tokens in preferences, network clients (file:line only)
+grep -rnE 'android:(exported|usesCleartextTraffic|allowBackup|debuggable)="true"|cleartextTrafficPermitted="true"' --include='*.xml' . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rnE 'addJavascriptInterface|@JavascriptInterface|get(String|Parcelable|Serializable)Extra|intent\.data\b|getQueryParameter' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rlE 'AndroidKeyStore|KeyGenParameterSpec|MasterKey|Cipher\.getInstance' "${INC[@]}" . | grep -vE "$SKIP"
+grep -rniE '(putString|putStringSet|stringPreferencesKey)\([^)]*(token|password|secret|api_?key|session)' "${INC[@]}" . | grep -vE "^[^:]*$SKIP" | cut -d: -f1-2
+grep -rlE 'OkHttpClient(\.Builder)?\(|Retrofit\.Builder\(' "${INC[@]}" . | grep -vE "$SKIP"
+```
+
+An exported launcher activity, or an exported component that checks its caller and parses its input in one place, is fine: read each hit before it becomes a finding.
+
 ## Applied solutions
 
 Rows added to MAP.md's catalogue:
@@ -103,6 +115,8 @@ Rows added to MAP.md's catalogue:
 | **Process-death-safe state** | [platform.md](platform.md) | `SavedStateHandle`, `rememberSaveable` | screen state that must survive process death is restored from it |
 | **DI replacement in tests** | [platform.md](platform.md), two-adapter rule | `@TestInstallIn`, `@UninstallModules`, Koin test modules | the seam's test adapter is swapped through the DI graph |
 | **Module visibility as interface** | [platform.md](platform.md), FITNESS.md interface budget | `internal` use, `explicitApi()`, `api(` vs `implementation(` | implementation is `internal`; `api(` only where a dependency's types appear in the interface |
+| **Single keystore owner** | [lenses/security.md](../../lenses/security.md) | `AndroidKeyStore`, `Cipher.getInstance` sites | one module creates keys and ciphers; features ask it |
+| **One network client** | [lenses/security.md](../../lenses/security.md) | `OkHttpClient` / `Retrofit.Builder` sites, `network_security_config` | one builder, injected; TLS, pinning and timeouts set there |
 
 ## Fitness
 

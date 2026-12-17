@@ -107,7 +107,7 @@ The profile's *Patterns* section adds the stack's idioms (DI containers, coordin
 
 ### Attention points
 
-Take them from every *Signals* list in [lenses/](lenses/), unchanged: shallow pass-throughs, wrong-direction imports and cycles, the profile's `platform.md` signals (isolation and threading, lifecycle), several persistence owners, scattered platform conditionals, duplicated knowledge, a module that should split or merge, a scenario the structure cannot meet. Side findings (bugs, doc drift) join as `A` points, with `high` where the rule above says so.
+Take them from every *Signals* list in [lenses/](lenses/), unchanged: shallow pass-throughs, wrong-direction imports and cycles, the profile's `platform.md` signals (isolation and threading, lifecycle), several persistence owners, scattered platform conditionals, duplicated knowledge, a module that should split or merge, a scenario the structure cannot meet, an unchecked trust boundary or a secret in the tree (the [security lens](lenses/security.md); never copy a secret's value). Side findings (bugs, doc drift) join as `A` points, with `high` where the rule above says so.
 
 ## Page map
 

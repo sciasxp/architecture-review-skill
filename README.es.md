@@ -21,6 +21,7 @@ Reinicia el agente y pide la skill por su nombre. En Claude Code:
 ```text
 /architecture-review        review: encuentra qué mejorar y lo hace
 /architecture-review map    map: dibuja la arquitectura tal como es, sin cambiar nada; cada ítem trae un prompt para sesión limpia
+/architecture-review plan   plan: ordena todas las refactorizaciones, de arquitectura y seguridad, en olas; no cambia nada; cada ítem trae un prompt
 ```
 
 Puedes pedirlo en español: el informe sale en el idioma de la conversación.
@@ -136,9 +137,10 @@ Después, reinicia el agente: las skills se cargan al iniciar.
 skills/architecture-review/
   SKILL.md        punto de entrada: los pasos del review
   MAP.md          modo map
+  PLAN.md         modo plan
   PROFILES.md     cómo se detectan los stacks, y el contrato de perfil
   profiles/       apple, android: probes, estilos, lente de plataforma, plantillas de tests de fitness
-  lenses/         lentes neutrales al stack: depth, domain, dependencies, change, ...
+  lenses/         lentes neutrales al stack: depth, domain, dependencies, change, security, ...
   assets/ scripts/ references/   plantilla del informe, verificador de páginas, catálogo de componentes
 ```
 
