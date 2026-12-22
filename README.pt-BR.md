@@ -8,7 +8,7 @@ Uma skill de agente que revisa a arquitetura do seu código, propõe refatoraç�
 
 Baseada na skill [`improve-codebase-architecture`](https://github.com/mattpocock/skills) de Matt Pocock.
 
-<p align="center"><img src="docs/how-it-works.pt-BR.svg" alt="Modo review: perfil, escopo, encaixe, lentes e relatório leem o código; sabatina, refatoração e fixação mudam o código com a sua aprovação. O modo map desenha a arquitetura atual; uma oportunidade escolhida nele passa pelas lentes só para esse ponto e depois continua no passo de sabatina." width="100%"></p>
+<p align="center"><img src="docs/how-it-works.pt-BR.svg" alt="Um comando só: perfil, escopo, encaixe, mapa e lentes, e uma página com o roadmap leem o código; sabatina, refatoração e fixação mudam o código com a sua aprovação. Fechar um item atualiza a página, e rodar o comando de novo retoma os itens abertos." width="100%"></p>
 
 ## Início rápido
 
@@ -19,17 +19,31 @@ curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/m
 Reinicie o agente e peça a skill pelo nome. No Claude Code:
 
 ```text
-/architecture-review        review: encontra o que melhorar e faz
-/architecture-review map    map: desenha a arquitetura como ela é, sem mudar nada; cada item traz um prompt para sessão limpa
-/architecture-review plan   plan: ordena todas as refatorações, de arquitetura e segurança, em ondas; não muda nada; cada item traz um prompt
+/architecture-review
 ```
 
-Você pode pedir em português: o relatório sai no idioma da conversa.
+Um comando faz o que o projeto precisa: desenha a arquitetura atual, encontra o que melhorar em arquitetura e segurança e ordena tudo em ondas numa página só. Escolha um item e ela executa, com a sua aprovação. Rode de novo para retomar os itens abertos.
+
+Você pode pedir em português: a página sai no idioma da conversa.
+
+<details>
+<summary>Restringir a execução</summary>
+
+| Peça | Você recebe |
+|---|---|
+| uma área ou um problema | a mesma página, só para esse escopo |
+| `map` | só a arquitetura como ela é hoje |
+| `plan` | só os candidatos e o roadmap |
+| `review` | candidatos e roadmap só do código que mais muda: a análise mais barata |
+
+As páginas ficam em `~/.architecture-review/`, fora do seu repositório. Elas podem citar achados de segurança: confira antes de compartilhar.
+
+</details>
 
 ## O que a torna diferente
 
 - **Ajusta a arquitetura ao tamanho do projeto.** Ela identifica o estilo que você já usa e dimensiona o alvo: um app de cinco telas mantém o padrão do framework, e uma camada só fica se fizer por merecer.
-- **Mostra antes de perguntar.** Você recebe um relatório HTML offline com diagramas de antes e depois, o custo de cada mudança e o cenário que ela melhora.
+- **Mostra antes de perguntar.** Você recebe uma página HTML offline: a arquitetura atual, diagramas de antes e depois, o custo de cada mudança e um prompt por item para sessão limpa.
 - **Não muda nada sozinha.** Você escolhe um candidato, responde às perguntas e aprova o plano. A refatoração roda em passos pequenos, cada um com o build verde.
 - **Fixa a decisão.** Cada refatoração termina com um teste de fitness na sua própria suíte e um ADR, para a arquitetura não regredir sem ninguém perceber.
 
@@ -135,16 +149,17 @@ Depois, reinicie o agente: as skills são carregadas na inicialização.
 
 ```
 skills/architecture-review/
-  SKILL.md        ponto de entrada: os passos do review
-  MAP.md          modo map
-  PLAN.md         modo plan
+  SKILL.md        ponto de entrada: os passos, da retomada à fixação
+  MAP.md          como a arquitetura atual é registrada
+  PLAN.md         como os itens são ordenados em ondas
+  REPORT.md       a página, seus prompts e como os itens são fechados
   PROFILES.md     como as stacks são detectadas, e o contrato de perfil
   profiles/       apple, android: probes, estilos, lente de plataforma, templates de teste de fitness
   lenses/         lentes neutras de stack: depth, domain, dependencies, change, security, ...
   assets/ scripts/ references/   template do relatório, verificador de página, catálogo de componentes
 ```
 
-As instruções da skill ficam em inglês, porque são lidas pelo agente. Os relatórios e os mapas saem no idioma da conversa.
+As instruções da skill ficam em inglês, porque são lidas pelo agente. As páginas saem no idioma da conversa.
 
 ## Desenvolvimento
 
@@ -157,7 +172,7 @@ O CI roda os dois, o `shellcheck` e os testes unitários dos templates de fitnes
 
 ## Créditos
 
-Esta skill parte da [`improve-codebase-architecture`](https://github.com/mattpocock/skills) de Matt Pocock: módulos profundos, o teste de remoção, a sabatina do candidato escolhido e o relatório HTML vêm de lá. Sobre essa base, ela adiciona perfis de stack, o dimensionamento da arquitetura ao projeto, o modo map e a fixação de cada decisão com funções de fitness.
+Esta skill parte da [`improve-codebase-architecture`](https://github.com/mattpocock/skills) de Matt Pocock: módulos profundos, o teste de remoção, a sabatina do candidato escolhido e o relatório HTML vêm de lá. Sobre essa base, ela adiciona perfis de stack, o dimensionamento da arquitetura ao projeto, um mapa da arquitetura atual, um roadmap em ondas e a fixação de cada decisão com funções de fitness.
 
 Quando estão instaladas, ela também carrega as skills `codebase-design`, `grilling`, `domain-modeling` e `tdd` dele. O vocabulário que ela toma emprestado de livros de arquitetura, e como resolve os conflitos entre eles, está em [VOCABULARY.md](skills/architecture-review/VOCABULARY.md).
 

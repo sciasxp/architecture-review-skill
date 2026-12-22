@@ -1,6 +1,6 @@
 # Profiles
 
-The process (SKILL.md, MAP.md), the lenses and the vocabulary hold for any stack. Everything that depends on the language, the build system or the platform lives in a **profile**: one folder under `profiles/` per stack. A run detects its profile(s) in step 1 and reads only those.
+The process (SKILL.md, MAP.md, PLAN.md), the lenses and the vocabulary hold for any stack. Everything that depends on the language, the build system or the platform lives in a **profile**: one folder under `profiles/` per stack. A run detects its profile(s) in step 1 and reads only those.
 
 ## Registry
 
@@ -25,14 +25,14 @@ grep -rlE 'com\.android\.(application|library)|kotlin\("multiplatform"\)|org\.je
 Then:
 
 1. Every profile whose **Matches when** holds is active, except in a cross-platform app (see [Generic fallback](#generic-fallback)). Read its `PROFILE.md` in full.
-2. Assign each top-level source area to exactly one active profile, by path (`iosApp/` → `apple`, `androidApp/` and a KMP `shared/` → `android`). One repo with two apps runs both profiles, each on its own areas; the report and the map show both, one band per profile's styles.
-3. State the result in one line before going on: `Profile: apple` or `Profiles: apple (iosApp/), android (androidApp/, shared/)`. It goes in the report's and the map's `.eyebrow` too.
+2. Assign each top-level source area to exactly one active profile, by path (`iosApp/` → `apple`, `androidApp/` and a KMP `shared/` → `android`). One repo with two apps runs both profiles, each on its own areas; the page shows both, one band per profile's styles.
+3. State the result in one line before going on: `Profile: apple` or `Profiles: apple (iosApp/), android (androidApp/, shared/)`. It goes in the page's `.eyebrow` too.
 
 Done when: every top-level source area names its profile, or `generic`.
 
 ## Generic fallback
 
-No profile matches (web, backend, a JVM server without Android), or the app is cross-platform (`pubspec.yaml` with a `flutter` dependency, `package.json` with `react-native`): run anyway, as `generic`, and say so in the first line of the reply and in the report's lede. A cross-platform app's `ios/` and `android/` folders hold native shells: they match `apple` and `android`, but those profiles apply only to those folders, and only when the scope reaches them.
+No profile matches (web, backend, a JVM server without Android), or the app is cross-platform (`pubspec.yaml` with a `flutter` dependency, `package.json` with `react-native`): run anyway, as `generic`, and say so in the first line of the reply and in the page's lede. A cross-platform app's `ios/` and `android/` folders hold native shells: they match `apple` and `android`, but those profiles apply only to those folders, and only when the scope reaches them.
 
 - **Source set**: take the dominant extensions from the `git ls-files` count and write the source-set block (below) yourself; skip directories the build tool generates.
 - **Styles**: the cross-stack families in [ARCHITECTURE-FIT.md](ARCHITECTURE-FIT.md); confirm each by reading.
@@ -58,8 +58,8 @@ A `PROFILE.md` carries these sections, under these headings, so every step knows
 | `## Fitness` | templates in `templates/`, where they go, how they run, their limits | FITNESS.md |
 | `## Refactor guards` | what breaks silently on this stack when code moves | REFACTOR.md |
 | `## Scenarios` | two or three quality-attribute scenarios typical of the stack | lenses/quality-attributes.md |
-| `## Migrations` | common old → new migrations on the stack, each with an ERE probe per side | MAP.md step 3b |
-| `## Patterns` | probes that find pattern candidates, the stack's pattern idioms, and the framework roles that do not count | MAP.md step 3c |
+| `## Migrations` | common old → new migrations on the stack, each with an ERE probe per side | MAP.md, *Measure the trajectory* |
+| `## Patterns` | probes that find pattern candidates, the stack's pattern idioms, and the framework roles that do not count | MAP.md, *Name the design patterns* |
 
 ### Source set
 

@@ -103,6 +103,48 @@ $mig" 2>&1)
 has   "migrations: counts without vendored or test files" "$out" '^2099-12-31 old= *3 new= *2$'
 has   "migrations: zero before the first commit"           "$out" '^2000-01-01 old= *0 new= *0$'
 
+echo "== pages folder"
+pages=$(block "$SK/SKILL.md" 'PAGES=')
+# resume DIR: run the block in DIR with a throwaway HOME, then print the folder it chose
+resume() { (cd "$1" && HOME="$W/pages home" "$SH" -c "$pages
+echo \"PAGES=\$PAGES\"" 2>&1); }
+out=$(resume "$W/repo")
+dir=$(sed -n 's/^PAGES=//p' <<<"$out")
+has   "pages: folder named after the repo"       "$out" '^PAGES=.*/\.architecture-review/repo-[0-9]+$'
+lacks "pages: no page yet, nothing listed"       "$out" 'open=|no matches|No such'
+git -C "$W/repo" worktree add -q "$W/wt" 2>/dev/null
+if [ "$(resume "$W/wt")" = "$out" ]; then ok "pages: a worktree shares the folder"; else bad "pages: a worktree got another folder"; fi
+if [ "$(resume "$W/repo/Sources")" = "$out" ]; then ok "pages: a subfolder shares the folder"; else bad "pages: a subfolder got another folder"; fi
+mkdir -p "$W/other/repo" "$W/plain" && git -C "$W/other/repo" init -q
+if [ "$(resume "$W/other/repo")" != "$out" ]; then ok "pages: a repo with the same name gets its own"; else bad "pages: two repos share a folder"; fi
+has   "pages: works outside git"                 "$(resume "$W/plain")" '^PAGES=.*/plain-[0-9]+$'
+mkdir -p "$dir"
+printf '<div class="act" id="act-P1"></div>\n' > "$dir/20260101-000000-full.html"
+printf '<div class="act done" id="act-P1"></div><div class="act" id="act-P2"></div><div class="act" id="act-P3"></div>\n' > "$dir/20260201-000000-full.html"
+has   "pages: newest first, open items counted"  "$(resume "$W/repo" | head -1)" '20260201-000000-full\.html open=2$'
+
+echo "== links between the skill's files"
+out=$(python3 - "$SK" <<'PY2'
+import os, re, sys
+root = sys.argv[1]
+def body(f):
+    return re.sub(r'^ *```.*?^ *```', '', open(f, encoding='utf8').read(), flags=re.S | re.M)
+def anchors(f):
+    return {re.sub(r'[^\w\- ]', '', h.lower()).replace(' ', '-') for h in re.findall(r'^#+ (.*)$', body(f), re.M)}
+for d, _, files in os.walk(root):
+    for f in (os.path.join(d, n) for n in files if n.endswith('.md')):
+        for link in re.findall(r'\]\(([^)\s]+)\)', body(f)):
+            if '://' in link: continue
+            path, _, anchor = link.partition('#')
+            target = os.path.normpath(os.path.join(d, path)) if path else f
+            if not os.path.exists(target) or (anchor and anchor not in anchors(target)):
+                print('BROKEN', os.path.relpath(f, root), link)
+print('checked')
+PY2
+)
+has   "links: checker ran"                       "$out" '^checked$'
+lacks "links: every file and anchor exists"      "$out" '^BROKEN'
+
 echo "== android"
 out=$(probe android "$SK/profiles/android/PROFILE.md" "xargs -0 cat | wc -l")
 has   "settings includes read without a glob" "$out" 'include\(":app"\)'

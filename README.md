@@ -8,7 +8,7 @@ An agent skill that reviews your codebase's architecture, proposes refactors siz
 
 Based on Matt Pocock's [`improve-codebase-architecture`](https://github.com/mattpocock/skills) skill.
 
-<p align="center"><img src="docs/how-it-works.svg" alt="Review mode: profile, scope, fit, lenses and report read the code; grill, refactor and lock in change it with your approval. Map mode draws the current architecture; an opportunity picked there runs the lenses on that seed, then continues at the grill step." width="100%"></p>
+<p align="center"><img src="docs/how-it-works.svg" alt="One command: profile, scope, fit, map and lenses, and a page with the roadmap read the code; grill, refactor and lock in change it with your approval. Closing an item updates the page, and running the command again resumes the open items." width="100%"></p>
 
 ## Quick start
 
@@ -19,17 +19,31 @@ curl -fsSL https://raw.githubusercontent.com/sciasxp/architecture-review-skill/m
 Restart your agent and ask for the skill by name. In Claude Code:
 
 ```text
-/architecture-review        review: find what to improve, then do it
-/architecture-review map    map: draw the architecture as it is, change nothing; every item ships a prompt for a clean session
-/architecture-review plan   plan: order every refactor, architecture and security, into waves; change nothing; every item ships a prompt
+/architecture-review
 ```
 
-Ask in any language: the report comes out in the conversation's language.
+One command does what the project needs: it draws the current architecture, finds what to improve in architecture and security, and orders it into waves on one page. Pick an item and it carries it out, with your approval. Run it again to resume the open items.
+
+Ask in any language: the page comes out in the conversation's language.
+
+<details>
+<summary>Narrow the run</summary>
+
+| Ask for | You get |
+|---|---|
+| an area or a pain point | the same page, for that scope only |
+| `map` | only the architecture as it is today |
+| `plan` | only the candidates and the roadmap |
+| `review` | candidates and roadmap for the most-changed code only: the cheapest analysis |
+
+Pages are kept in `~/.architecture-review/`, outside your repo. They may name security findings, so check before sharing one.
+
+</details>
 
 ## What makes it different
 
 - **It fits the project to its size.** It names the style you already use and sizes the target: a five-screen app keeps its framework's pattern, and a layer stays only if it earns its place.
-- **It shows before it asks.** You get an offline HTML report with before/after diagrams, the cost of each change and the scenario it improves.
+- **It shows before it asks.** You get one offline HTML page: the current architecture, before/after diagrams, the cost of each change and a prompt per item for a clean session.
 - **It changes nothing on its own.** You pick a candidate, answer its questions and approve the plan. The refactor then runs in small steps, each with a green build.
 - **It locks the decision in.** Each refactor ends with a fitness test in your own suite and an ADR, so the architecture cannot drift back unnoticed.
 
@@ -135,16 +149,17 @@ Restart the agent afterwards: skills load at startup.
 
 ```
 skills/architecture-review/
-  SKILL.md        entry point: the review steps
-  MAP.md          map mode
-  PLAN.md         plan mode
+  SKILL.md        entry point: the steps, from resume to lock-in
+  MAP.md          how the current architecture is recorded
+  PLAN.md         how the items are ordered into waves
+  REPORT.md       the page, its prompts and how items are closed
   PROFILES.md     how stacks are detected, and the profile contract
   profiles/       apple, android: probes, styles, platform lens, fitness test templates
   lenses/         stack-neutral lenses: depth, domain, dependencies, change, security, ...
   assets/ scripts/ references/   report template, page checker, component catalogue
 ```
 
-The skill's instructions are in English because the agent reads them. Reports and maps come out in the conversation's language.
+The skill's instructions are in English because the agent reads them. Pages come out in the conversation's language.
 
 ## Development
 
@@ -157,7 +172,7 @@ CI runs both, `shellcheck`, and the fitness templates' unit tests (`tests/templa
 
 ## Credits
 
-This skill starts from Matt Pocock's [`improve-codebase-architecture`](https://github.com/mattpocock/skills): deep modules, the deletion test, grilling the chosen candidate and the HTML report all come from there. On top of that it adds stack profiles, sizing the architecture to the project, map mode, and locking each decision in with fitness functions.
+This skill starts from Matt Pocock's [`improve-codebase-architecture`](https://github.com/mattpocock/skills): deep modules, the deletion test, grilling the chosen candidate and the HTML report all come from there. On top of that it adds stack profiles, sizing the architecture to the project, a map of the current architecture, a roadmap in waves, and locking each decision in with fitness functions.
 
 When they are installed, it also loads his `codebase-design`, `grilling`, `domain-modeling` and `tdd` skills. The vocabulary it borrows from architecture books, and how it settles their conflicts, is in [VOCABULARY.md](skills/architecture-review/VOCABULARY.md).
 
