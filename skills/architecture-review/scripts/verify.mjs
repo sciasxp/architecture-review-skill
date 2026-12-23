@@ -73,19 +73,26 @@ await check('theme-toggled', { viewport: { width: 1200, height: 900 }, colorSche
 await check('width-375', { viewport: { width: 375, height: 800 }, colorScheme: 'light' });
 await check('no-js', { viewport: { width: 1200, height: 900 }, javaScriptEnabled: false });
 
-// Print: toolbar, nav and controls hide; details open on beforeprint.
-const ctx = await browser.newContext();
+// Print, from the dark theme: the page turns light, toolbar, nav and controls hide, details open on
+// beforeprint, and nothing passes the right edge of A4 less the browser's default margins.
+const ctx = await browser.newContext({ viewport: { width: 718, height: 1047 }, colorScheme: 'dark' });
 const page = await ctx.newPage();
 await page.goto(url);
-await page.emulateMedia({ media: 'print' });
+await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
 await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
 const print = await page.evaluate(() => ({
-  visible: ['nav', '.tools', '.cmd-tabs', '.copy', '.controls']
-    .filter((s) => [...document.querySelectorAll(s)].some((el) => getComputedStyle(el).display !== 'none')),
+  dark: (([r, g, b, a = 1]) => a > 0 && (r + g + b) / 3 < 200)(getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number)),
+  scrollW: document.documentElement.scrollWidth,
+  clientW: document.documentElement.clientWidth,
+  visible: ['nav', '.toolbar', '.tools', '.cmd-tabs', '.copy', '.controls']
+    .filter((s) => [...document.querySelectorAll(s)].some((el) => el.getClientRects().length > 0)),
   closedDetails: [...document.querySelectorAll('details')].filter((d) => !d.open).length,
 }));
 await page.screenshot({ path: join(out, 'print.png'), fullPage: true });
 const printProblems = [];
+if (print.dark) printProblems.push('prints dark from the dark theme');
+if (print.scrollW > print.clientW) printProblems.push(`cut off in print: ${print.scrollW} > ${print.clientW}`);
 if (print.visible.length) printProblems.push('visible in print: ' + print.visible.join(', '));
 if (print.closedDetails) printProblems.push(`${print.closedDetails} details closed`);
 report.print = printProblems.length ? printProblems : 'ok';

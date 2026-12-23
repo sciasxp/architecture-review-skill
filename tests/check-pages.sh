@@ -42,6 +42,27 @@ inject "$W/copy-empty.html" ''
 expect "copy: button copies the prompt"   0 "$W/copy-ok.html" '"copy": "ok"'
 expect "copy: empty prompt is reported"   1 "$W/copy-empty.html" 'prompt is empty or too short'
 
+# print: the template plus a wide table, then the same page with one print rule taken out
+print_page() { python3 - "$SK/assets/template.html" "$1" "$2" "$3" <<'PY'
+import sys
+t, out, old, new = sys.argv[1:5]
+s = open(t).read()
+row = lambda c: '<tr>' + f'<{c}><code>module/LongIdentifierLongIdentifier</code></{c}>' * 5 + '</tr>'
+if old:
+    assert s.count(old) == 1, old
+    s = s.replace(old, new)
+open(out, 'w').write(s.replace('</main>', '<div class="scroll"><table>' + row('th') + row('td') + '</table></div></main>'))
+PY
+}
+print_page "$W/print-ok.html" '' ''
+print_page "$W/print-cut.html" 'th,td,th code,td code{overflow-wrap:anywhere}' ''
+print_page "$W/print-dark.html" ':root[data-theme],:root:not([data-theme]){' ':root{'
+print_page "$W/print-bar.html" '}.toolbar,.tools,nav,' '}.tools,nav,'
+expect "print: a wide table fits the page" 0 "$W/print-ok.html" '"print": "ok"'
+expect "print: a cut table is reported"    1 "$W/print-cut.html" 'cut off in print'
+expect "print: a dark page is reported"    1 "$W/print-dark.html" 'prints dark'
+expect "print: a visible bar is reported"  1 "$W/print-bar.html" 'visible in print: \.toolbar'
+
 expect "missing file is a usage error"    2 "$W/nope.html" 'No such file'
 
 [ "$fail" = 0 ] && echo "all passed"
