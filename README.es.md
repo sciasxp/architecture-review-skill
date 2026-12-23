@@ -55,7 +55,7 @@ Las páginas se guardan en `~/.architecture-review/`, fuera de tu repositorio. P
 | `android` | `settings.gradle(.kts)` + un plugin de Android | Kotlin y Java, Compose y Views, módulos Gradle, KMP |
 | `generic` | cualquier otra cosa | cualquier repositorio, con las lentes neutrales al stack |
 
-Para añadir un stack, crea una carpeta en `skills/architecture-review/profiles/`. El contrato está en [PROFILES.md](skills/architecture-review/PROFILES.md). Añade casos para sus probes en `tests/fixture/` y `tests/run.sh`, que el CI ejecuta en Linux y macOS.
+Para añadir un stack, crea una carpeta en `skills/architecture-review/profiles/`. El contrato está en [PROFILES.md](skills/architecture-review/PROFILES.md). Añade casos para sus probes en `tests/fixture/` y `tests/run.sh`, que el CI ejecuta en Linux y tú en macOS.
 
 ## Instalación
 
@@ -166,9 +166,11 @@ Las instrucciones de la skill están en inglés, porque las lee el agente. Las p
 ```sh
 tests/run.sh          # probes sobre tests/fixture, luego el instalador en un HOME desechable
 tests/check-pages.sh  # verificador del informe; ejecútalo desde una carpeta donde se encuentre el paquete playwright
+PROBE_SHELL=zsh tests/run.sh   # los probes en zsh, el shell predeterminado de macOS
+tests/swift-templates.sh       # tests unitarios de las plantillas de fitness en Swift
 ```
 
-El CI ejecuta ambos, `shellcheck` y los tests unitarios de las plantillas de fitness (`tests/templates/`, con Swift Testing y JUnit) en Linux y macOS.
+El CI ejecuta los dos primeros en Linux, además de `shellcheck` y los tests unitarios de las plantillas de fitness en Kotlin (JUnit). En macOS, ejecuta los cuatro a mano antes del push: las plantillas Swift y las herramientas BSD solo se prueban ahí.
 
 ## Créditos
 

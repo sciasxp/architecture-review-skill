@@ -1,3 +1,4 @@
+# macOS is tested by hand before a push: GitHub's macOS runners queue for too long. See Development in the README.
 name: CI
 
 on:
@@ -13,21 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck install.sh tests/run.sh tests/check-pages.sh
+      - run: shellcheck install.sh tests/run.sh tests/check-pages.sh tests/swift-templates.sh
 
   probes:
-    # GNU and BSD tools differ (grep, sed, wc); the probes must work on both.
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    # GNU tools here; BSD tools (grep, sed, wc) differ, so the probes also run by hand on macOS.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - run: tests/run.sh
-      - name: Probes under zsh (the default shell on macOS)
-        if: runner.os == 'macOS'
-        run: PROBE_SHELL=zsh tests/run.sh
       - name: Install from a download (the one-line curl path)
         working-directory: ${{ runner.temp }}
         run: |
@@ -37,22 +31,6 @@ jobs:
           test -f "$D/SKILL.md"
           HOME="$PWD/home" sh -s -- --agent claude --uninstall < "$GITHUB_WORKSPACE/install.sh"
           test ! -e "$D"
-
-  swift-templates:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Build the fitness templates and run their unit tests
-        run: |
-          P="$RUNNER_TEMP/fitness"
-          mkdir -p "$P/Tests/FitnessTests"
-          cp skills/architecture-review/profiles/apple/templates/*.swift tests/templates/apple/*.swift "$P/Tests/FitnessTests/"
-          git -C "$P" init -q   # SourceTree finds the repository root by its .git
-          printf '%s\n' '// swift-tools-version:6.0' 'import PackageDescription' \
-            'let package = Package(name: "Fitness", targets: [.testTarget(name: "FitnessTests", path: "Tests/FitnessTests")])' \
-            > "$P/Package.swift"
-          swift test --package-path "$P" --filter SourceTreeTests
-          SOURCE_TREE_ROOT="$RUNNER_TEMP" swift test --package-path "$P" --filter rootComesFromTheEnvironmentWhenSet
 
   kotlin-templates:
     runs-on: ubuntu-latest

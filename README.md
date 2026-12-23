@@ -55,7 +55,7 @@ Pages are kept in `~/.architecture-review/`, outside your repo. They may name se
 | `android` | `settings.gradle(.kts)` + an Android plugin | Kotlin and Java, Compose and Views, Gradle modules, KMP |
 | `generic` | anything else | any repo, with the stack-neutral lenses |
 
-To add a stack, add a folder under `skills/architecture-review/profiles/`. The contract is in [PROFILES.md](skills/architecture-review/PROFILES.md). Add cases for its probes to `tests/fixture/` and `tests/run.sh`, which CI runs on Linux and macOS.
+To add a stack, add a folder under `skills/architecture-review/profiles/`. The contract is in [PROFILES.md](skills/architecture-review/PROFILES.md). Add cases for its probes to `tests/fixture/` and `tests/run.sh`, which CI runs on Linux and you run on macOS.
 
 ## Install
 
@@ -166,9 +166,11 @@ The skill's instructions are in English because the agent reads them. Pages come
 ```sh
 tests/run.sh          # probes on tests/fixture, then the installer in a throwaway HOME
 tests/check-pages.sh  # report checker; run from a folder where the playwright package resolves
+PROBE_SHELL=zsh tests/run.sh   # the probes under zsh, the default shell on macOS
+tests/swift-templates.sh       # unit tests of the Swift fitness templates
 ```
 
-CI runs both, `shellcheck`, and the fitness templates' unit tests (`tests/templates/`, with Swift Testing and JUnit) on Linux and macOS.
+CI runs the first two on Linux, plus `shellcheck` and the Kotlin fitness templates' unit tests (JUnit). On macOS, run all four by hand before a push: the Swift templates and the BSD tools are tested only there.
 
 ## Credits
 
